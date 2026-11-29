@@ -1,6 +1,6 @@
 # Cập nhật mekongx.vn 30/11/2026: rẽ nhánh ký hợp đồng LocalSigner / eContract MobiFone
 
-Gói `deploy-mekongx-2026-11-30.zip` (tại `D:\2026\CanTho`). Chưa chép lên máy chủ.
+Gói `deploy-mekongx-2026-11-30.zip` (tại `D:\2026\CanTho`). **Đã lên máy chủ** (kiểm tra 30/11, xem mục "Kiểm tra trên mekongx.vn").
 
 ## Thay đổi
 
@@ -12,7 +12,7 @@ Gói `deploy-mekongx-2026-11-30.zip` (tại `D:\2026\CanTho`). Chưa chép lên 
 - Hướng dẫn CMS thêm mục "Ký hợp đồng qua eContract MobiFone".
 - Mẫu hợp đồng `wwwroot/templates/contract_chuyen_giao_cong_nghe.html`: khối chữ ký không còn bị ngắt sang 2 trang (chạy thử local thấy "ĐẠI DIỆN BÊN A/B" ở trang 4, dòng "(Ký, ghi rõ họ tên…)" và tên ở trang 5). Chỉ áp dụng hợp đồng soạn mới; hợp đồng đã soạn giữ nội dung cũ, vùng ký eContract vẫn đặt đúng dưới dòng "(Ký…)".
 - 2 mẫu hợp đồng theo cách ký, soạn tự động chọn theo `ECONTRACT_ENABLED`: `contract_chuyen_giao_cong_nghe.html` (LocalSigner, lập 04 bản) và `contract_chuyen_giao_cong_nghe_econtract.html` (mới: Điều 17 ghi hợp đồng điện tử ký số trên eContract, dòng dưới "Đại diện Bên A/B" ghi ký số trên eContract). Thiếu file mẫu eContract thì dùng mẫu chung.
-- Commit `ca0307d`, `cc4b5ec`, `97fd49e` (nhánh `claude/sgdcnsigner-mobiphone-signing-857f9c`, chưa push).
+- Commit `ca0307d`, `cc4b5ec`, `97fd49e` (nhánh `claude/sgdcnsigner-mobiphone-signing-857f9c`, đã push 30/11, chưa gộp `master`).
 
 ## Gói
 
@@ -30,8 +30,18 @@ Gói `deploy-mekongx-2026-11-30.zip` (tại `D:\2026\CanTho`). Chưa chép lên 
 - 135 unit test đạt (thêm `ContractTemplateSelectionTests`, test vị trí ô ký chạy cho cả 2 mẫu).
 - Chưa thử nút "Gửi & phát hành" và chưa thử với eContract thật.
 
+## Kiểm tra trên mekongx.vn (30/11, chỉ xem, không lưu/ký)
+
+- `/health` → `Healthy`.
+- Đăng nhập `vht_buyer01`, `/Account/Profile` có ô "Mã số thuế / Số CCCD"; nhãn, gợi ý, hướng dẫn đúng dấu tiếng Việt (script đã chạy với `-f 65001`).
+- Hai mẫu trên máy chủ: `/templates/contract_chuyen_giao_cong_nghe.html` là bản mới (khối ký dạng bảng, `sign-keep`); `/templates/contract_chuyen_giao_cong_nghe_econtract.html` có, đúng nội dung ký số trên eContract.
+- `ECONTRACT_ENABLED` vẫn để `0`: hợp đồng vẫn ký bằng LocalSigner.
+- Chưa xem được Bước 7 trên máy chủ: 4 dự án của `vht_buyer01` (VHT2-SP-01, VHT2-SP-02, "hệ thống xử lý nước", "THỬ NGHIỆM eContract MX-1") mới ở Bước 3–4. Cần tài khoản bên mua/bán của dự án đã tới Bước 7 để xem.
+- `/en/Account/Profile` trả 404 (trang hồ sơ chưa có bản tiếng Anh từ trước, không do gói này).
+
 ## Còn tồn trước khi bật `ECONTRACT_ENABLED = 1`
 
 - Thử thật với MobiFone (Giai đoạn 0, `docs/KichBan_Test_EContract_Mekongx.md`): loại bên tham gia đối tác tổ chức đang để `type = 2` chưa kiểm chứng; gốc tọa độ ô ký.
 - PDF tải lên không có dòng "Đại diện Bên A/B" chưa gửi được (chưa có giao diện chọn vùng ký tay).
 - Kiểm tra máy chủ đã có bảng `EContractRecipients`, `EContractFields`, `EContractOperations` (script `add-econtract-columns.sql`).
+- Hợp đồng đã soạn bằng mẫu cũ: ô ký LocalSigner vẫn đặt dưới dòng "ĐẠI DIỆN BÊN A/B" nên có thể rơi ở chân trang trước tên người ký (chữ ký vẫn hợp lệ). Muốn sửa phải đổi `PdfSigningService` (luồng đang chạy) — chưa làm, cần hỏi trước.
