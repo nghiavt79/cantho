@@ -21,7 +21,9 @@ namespace TechExchangeApp.Services.EContracts
     }
 
     /// <summary>
-    /// Tìm vị trí thật của dòng "Đại diện Bên A/B" trên PDF và tính vùng ký ngay bên dưới.
+    /// Tìm vị trí thật của dòng "Đại diện Bên A/B" trên PDF, rồi đặt vùng ký ngay dưới dòng
+    /// "(Ký, ghi rõ họ tên...)" cùng cột — kể cả khi khối ký bị ngắt sang trang sau.
+    /// Không có dòng hướng dẫn thì đặt dưới dòng "Đại diện" như trước.
     /// Hệ tọa độ eContract theo phản hồi MobiFone: trang từ 1, y cộng dồn theo trang, đơn vị pixel.
     /// Giả định chưa kiểm chứng (Giai đoạn 0): 1 pixel = 1 point PDF, gốc ở góc trên bên trái trang đầu.
     /// </summary>
@@ -30,6 +32,9 @@ namespace TechExchangeApp.Services.EContracts
         private const double FieldWidth = 180;
         private const double FieldHeight = 50; // mẫu HTML chừa khoảng 52pt trước dòng tên người ký
         private const double GapBelowAnchor = 20; // bỏ qua dòng "(Ký, ghi rõ họ tên, đóng dấu)"
+        private const double GapBelowHint = 4;    // ngay dưới dòng "(Ký, ghi rõ họ tên...)", chừa phần chân chữ
+        private const double MaxColumnOffset = 120; // dòng hướng dẫn phải cùng cột với dòng "Đại diện"
+        private static readonly string SignHint = Normalize("(Ký, ghi rõ họ tên");
         private const float SameLineTolerance = 2f;
 
         private readonly ILogger<SignaturePlacementService> _logger;
@@ -64,23 +69,25 @@ namespace TechExchangeApp.Services.EContracts
                 // Khối ký nằm cuối hợp đồng: dò từ trang cuối
                 for (var p = pageCount; p >= 1; p--)
                 {
-                    var page = document.GetPage(p);
-                    var match = FindAnchor(page, anchor);
-                    if (match == null) continue;
+                    var match = FindAll(document.GetPage(p), anchor).FirstOrDefault();
+                    if (match == default) continue;
 
-                    var size = page.GetPageSize();
-                    var topInPage = size.GetTop() - match.Value.Baseline + GapBelowAnchor;
-                    if (topInPage + FieldHeight > size.GetHeight()) return null;
+                    var anchorCenter = (match.StartX + match.EndX) / 2;
 
-                    var center = (match.Value.StartX + match.Value.EndX) / 2 - size.GetLeft();
-                    var x = Math.Clamp(center - FieldWidth / 2, 0, Math.Max(0, size.GetWidth() - FieldWidth));
+                    // Dòng "(Ký, ghi rõ họ tên...)" cùng cột: dưới dòng "Đại diện" trên cùng trang, hoặc đầu trang sau
+                    for (var q = p; q <= Math.Min(p + 1, pageCount); q++)
+                    {
+                        var hint = FindAll(document.GetPage(q), SignHint)
+                            .Where(h => q > p || h.Baseline < match.Baseline)
+                            .Where(h => Math.Abs((h.StartX + h.EndX) / 2 - anchorCenter) <= MaxColumnOffset)
+                            .OrderByDescending(h => h.Baseline)
+                            .FirstOrDefault();
+                        if (hint == default) continue;
 
-                    return new EContractSignaturePlacement(
-                        p,
-                        Math.Round(x),
-                        Math.Round(pageTops[p] + topInPage),
-                        FieldWidth,
-                        FieldHeight);
+                        return Place(document.GetPage(q), q, pageTops, anchorCenter, hint.Baseline, GapBelowHint);
+                    }
+
+                    return Place(document.GetPage(p), p, pageTops, anchorCenter, match.Baseline, GapBelowAnchor);
                 }
             }
             catch (Exception ex) when (ex is iText.Commons.Exceptions.ITextException or IOException)
@@ -91,11 +98,31 @@ namespace TechExchangeApp.Services.EContracts
             return null;
         }
 
-        private static (float StartX, float EndX, float Baseline)? FindAnchor(PdfPage page, string anchor)
+        /// <summary>Vùng ký bên dưới một dòng chữ; null nếu tràn khỏi trang.</summary>
+        private static EContractSignaturePlacement? Place(PdfPage page, int pageNumber, double[] pageTops, float centerX, float baseline, double gap)
+        {
+            var size = page.GetPageSize();
+            var topInPage = size.GetTop() - baseline + gap;
+            if (topInPage + FieldHeight > size.GetHeight()) return null;
+
+            var center = centerX - size.GetLeft();
+            var x = Math.Clamp(center - FieldWidth / 2, 0, Math.Max(0, size.GetWidth() - FieldWidth));
+
+            return new EContractSignaturePlacement(
+                pageNumber,
+                Math.Round(x),
+                Math.Round(pageTops[pageNumber] + topInPage),
+                FieldWidth,
+                FieldHeight);
+        }
+
+        /// <summary>Mọi vị trí xuất hiện của chuỗi trên trang (một dòng có thể có nhiều cột).</summary>
+        private static List<(float StartX, float EndX, float Baseline)> FindAll(PdfPage page, string needle)
         {
             var collector = new GlyphCollector();
             new PdfCanvasProcessor(collector).ProcessPageContent(page);
 
+            var result = new List<(float StartX, float EndX, float Baseline)>();
             foreach (var line in collector.GroupIntoLines())
             {
                 var text = new StringBuilder();
@@ -109,12 +136,16 @@ namespace TechExchangeApp.Services.EContracts
                     }
                 }
 
-                var index = text.ToString().IndexOf(anchor, StringComparison.OrdinalIgnoreCase);
-                if (index >= 0)
-                    return (owners[index].StartX, owners[index + anchor.Length - 1].EndX, owners[index].Baseline);
+                var joined = text.ToString();
+                for (var index = joined.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+                     index >= 0;
+                     index = joined.IndexOf(needle, index + needle.Length, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add((owners[index].StartX, owners[index + needle.Length - 1].EndX, owners[index].Baseline));
+                }
             }
 
-            return null;
+            return result;
         }
 
         /// <summary>Bỏ khoảng trắng, chuẩn hóa dấu tiếng Việt để so khớp không phụ thuộc cách PDF tách chữ.</summary>

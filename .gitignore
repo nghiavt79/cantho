@@ -539,3 +539,6 @@ CSDL demo/
 /tmp/contract-test-qa/goi4-export/HopDong_Goi4_SanGDCN_CanTho.pdf
 /tools/build_chapter7_docx.py
 /tools/build_customer_flow_docx.py
+
+# Hop dong eContract (PDF khoa / da ky) luu ngoai wwwroot - khong commit
+TechExchangeApp/App_Data/

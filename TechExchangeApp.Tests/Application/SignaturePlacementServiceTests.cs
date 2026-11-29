@@ -83,6 +83,82 @@ public class SignaturePlacementServiceTests
     }
 
     [Fact]
+    public void SignBlockSplitAcrossPages_PlacesFieldUnderSignHintOnNextPage()
+    {
+        // Mẫu cũ: dòng "Đại diện" cuối trang 1, dòng "(Ký, ghi rõ họ tên...)" + tên sang trang 2
+        const string html = """
+            <html><body>
+            <table style="width:100%;text-align:center"><tr>
+              <td style="width:50%">Đại diện Bên A</td><td style="width:50%">Đại diện Bên B</td>
+            </tr></table>
+            <div style="page-break-after:always"></div>
+            <table style="width:100%;text-align:center"><tr>
+              <td style="width:50%">(Ký, ghi rõ họ tên, đóng dấu)<div style="margin-top:70px">Người A</div></td>
+              <td style="width:50%">(Ký, ghi rõ họ tên, đóng dấu)<div style="margin-top:70px">Người B</div></td>
+            </tr></table>
+            </body></html>
+            """;
+        using var output = new MemoryStream();
+        HtmlConverter.ConvertToPdf(html, output);
+        var pdf = output.ToArray();
+
+        var a = _service.FindPlacement(pdf, EContractSignatureParty.BenA)!;
+        var b = _service.FindPlacement(pdf, EContractSignatureParty.BenB)!;
+
+        a.Page.Should().Be(2, "vùng ký phải nằm cùng trang với dòng hướng dẫn và tên người ký");
+        b.Page.Should().Be(2);
+        a.X.Should().BeLessThan(b.X);
+        (a.X + a.Width).Should().BeLessThanOrEqualTo(b.X);
+    }
+
+    [Fact]
+    public void RealTemplate_SignBlockStaysOnOnePage_WhenPushedToPageEnd()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(System.IO.Path.Combine(dir.FullName, "TechExchangeApp.sln")))
+            dir = dir.Parent;
+        var template = File.ReadAllText(System.IO.Path.Combine(dir!.FullName, "TechExchangeApp", "wwwroot", "templates", "contract_chuyen_giao_cong_nghe.html"));
+
+        // Tạo PDF đúng như app (HtmlToPdfService: font Times New Roman của Windows)
+        var env = new Moq.Mock<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+        env.SetupGet(e => e.WebRootPath).Returns(System.IO.Path.Combine(dir.FullName, "TechExchangeApp", "wwwroot"));
+        var htmlToPdf = new TechExchangeApp.Services.HtmlToPdfService(NullLogger<TechExchangeApp.Services.HtmlToPdfService>.Instance, env.Object);
+
+        // Quét đủ số đoạn chèn để khối ký chắc chắn đi qua vị trí ngắt trang
+        var pageCounts = new HashSet<int>();
+        // Khoảng trống tăng 10pt mỗi lần, quét hết một trang A4 (khe gây ngắt khối ký chỉ khoảng 15pt)
+        for (var fillerParagraphs = 0; fillerParagraphs <= 846; fillerParagraphs += 10)
+        {
+            var filler = $"<div style=\"height:{fillerParagraphs}pt\"></div>";
+            var marker = template.Contains("<div class=\"sign-keep\">") ? "<div class=\"sign-keep\">" : "<div class=\"sign-block\">";
+            var html = template.Replace(marker, filler + marker);
+
+            var bytes = htmlToPdf.Convert(html, "Hợp đồng");
+            using var output = new MemoryStream(bytes);
+            using var document = new PdfDocument(new PdfReader(new MemoryStream(bytes)));
+            pageCounts.Add(document.GetNumberOfPages());
+
+            int PageOf(string text)
+            {
+                for (var p = document.GetNumberOfPages(); p >= 1; p--)
+                    if (iText.Kernel.Pdf.Canvas.Parser.PdfTextExtractor.GetTextFromPage(document.GetPage(p)).Contains(text))
+                        return p;
+                return -1;
+            }
+
+            var anchorPage = PageOf("ĐẠI DIỆN BÊN A");
+            anchorPage.Should().BeGreaterThan(0);
+            PageOf("(Ký, ghi rõ họ tên").Should().Be(anchorPage, $"khối ký không được ngắt trang (chèn {fillerParagraphs}pt)");
+            PageOf("{{BEN_A_DAI_DIEN}}").Should().Be(anchorPage, $"tên người ký cùng trang (chèn {fillerParagraphs}pt)");
+
+            var a = _service.FindPlacement(output.ToArray(), EContractSignatureParty.BenA);
+            a.Should().NotBeNull();
+            a!.Page.Should().Be(anchorPage);
+        }
+        pageCounts.Count.Should().BeGreaterThan(1, "phép quét phải đi qua ít nhất một lần sang trang");
+    }
+
+    [Fact]
     public void AnchorMissing_ReturnsNull()
     {
         _service.FindPlacement(PlainPdf(2, "Khong co dong ky"), EContractSignatureParty.BenA).Should().BeNull();
