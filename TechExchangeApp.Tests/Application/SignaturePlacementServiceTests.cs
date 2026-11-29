@@ -14,12 +14,15 @@ public class SignaturePlacementServiceTests
 {
     private readonly SignaturePlacementService _service = new(NullLogger<SignaturePlacementService>.Instance);
 
-    private static byte[] TemplatePdf()
+    private const string LocalSignerTemplate = "contract_chuyen_giao_cong_nghe.html";
+    private const string EContractTemplate = "contract_chuyen_giao_cong_nghe_econtract.html";
+
+    private static byte[] TemplatePdf(string templateFile)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(System.IO.Path.Combine(dir.FullName, "TechExchangeApp.sln")))
             dir = dir.Parent;
-        var template = System.IO.Path.Combine(dir!.FullName, "TechExchangeApp", "wwwroot", "templates", "contract_chuyen_giao_cong_nghe.html");
+        var template = System.IO.Path.Combine(dir!.FullName, "TechExchangeApp", "wwwroot", "templates", templateFile);
 
         using var output = new MemoryStream();
         HtmlConverter.ConvertToPdf(File.ReadAllText(template), output);
@@ -43,10 +46,12 @@ public class SignaturePlacementServiceTests
         return output.ToArray();
     }
 
-    [Fact]
-    public void RealTemplate_FindsBothParties_SideBySide_OnSamePage()
+    [Theory]
+    [InlineData(LocalSignerTemplate)]
+    [InlineData(EContractTemplate)]
+    public void RealTemplate_FindsBothParties_SideBySide_OnSamePage(string templateFile)
     {
-        var pdf = TemplatePdf();
+        var pdf = TemplatePdf(templateFile);
 
         var a = _service.FindPlacement(pdf, EContractSignatureParty.BenA);
         var b = _service.FindPlacement(pdf, EContractSignatureParty.BenB);
@@ -111,13 +116,15 @@ public class SignaturePlacementServiceTests
         (a.X + a.Width).Should().BeLessThanOrEqualTo(b.X);
     }
 
-    [Fact]
-    public void RealTemplate_SignBlockStaysOnOnePage_WhenPushedToPageEnd()
+    [Theory]
+    [InlineData(LocalSignerTemplate)]
+    [InlineData(EContractTemplate)]
+    public void RealTemplate_SignBlockStaysOnOnePage_WhenPushedToPageEnd(string templateFile)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(System.IO.Path.Combine(dir.FullName, "TechExchangeApp.sln")))
             dir = dir.Parent;
-        var template = File.ReadAllText(System.IO.Path.Combine(dir!.FullName, "TechExchangeApp", "wwwroot", "templates", "contract_chuyen_giao_cong_nghe.html"));
+        var template = File.ReadAllText(System.IO.Path.Combine(dir!.FullName, "TechExchangeApp", "wwwroot", "templates", templateFile));
 
         // Tạo PDF đúng như app (HtmlToPdfService: font Times New Roman của Windows)
         var env = new Moq.Mock<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();

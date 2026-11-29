@@ -17,6 +17,9 @@ namespace TechExchangeApp.Services
         private readonly ILogger<ContractService>  _logger;
         private readonly EContracts.IEContractSigningService _eContract;
 
+        public const string DefaultTemplateFile   = "contract_chuyen_giao_cong_nghe.html";           // ký bằng sgdcnSigner (LocalSigner)
+        public const string EContractTemplateFile = "contract_chuyen_giao_cong_nghe_econtract.html"; // ký trên eContract MobiFone
+
         public ContractService(AppDbContext context, IHashService hash,
             IContractAuditService audit, IContractApprovalService approval,
             IWorkflowService workflow, IWebHostEnvironment env,
@@ -54,7 +57,9 @@ namespace TechExchangeApp.Services
                     .FirstOrDefaultAsync(u => u.Id == proj.SelectedSellerId.Value);
 
             int ver  = await NextVersionAsync(projectId);
-            var html = BuildHtmlSnapshot(proj, neg, step1, sellerUser, ver, _env);
+            // Mẫu theo cách ký: ECONTRACT_ENABLED = 1 → mẫu hợp đồng điện tử eContract; = 0 → mẫu ký bằng sgdcnSigner (LocalSigner)
+            var templateFile = await _eContract.IsEnabledAsync() ? EContractTemplateFile : DefaultTemplateFile;
+            var html = BuildHtmlSnapshot(proj, neg, step1, sellerUser, ver, _env, templateFile);
 
             var contract = new ProjectContract
             {
@@ -250,7 +255,8 @@ namespace TechExchangeApp.Services
             TechTransferRequest? step1,
             ApplicationUser?     sellerUser,
             int                  ver,
-            IWebHostEnvironment  env)
+            IWebHostEnvironment  env,
+            string               templateFile = DefaultTemplateFile)
         {
             var today = DateTime.Now;
 
@@ -282,14 +288,18 @@ namespace TechExchangeApp.Services
             // Đọc template từ wwwroot/templates/
             // Thử ContentRootPath trước, fallback sang WebRootPath
             var wwwRoot      = System.IO.Path.Combine(env.ContentRootPath, "wwwroot");
-            var templatePath = System.IO.Path.Combine(wwwRoot, "templates", "contract_chuyen_giao_cong_nghe.html");
+            var templatePath = System.IO.Path.Combine(wwwRoot, "templates", templateFile);
 
             // Fallback: thử WebRootPath nếu ContentRootPath không ra file
             if (!System.IO.File.Exists(templatePath) && !string.IsNullOrEmpty(env.WebRootPath))
             {
                 templatePath = System.IO.Path.Combine(
-                    env.WebRootPath, "templates", "contract_chuyen_giao_cong_nghe.html");
+                    env.WebRootPath, "templates", templateFile);
             }
+
+            // Chưa chép mẫu eContract lên máy chủ: dùng mẫu chung
+            if (!System.IO.File.Exists(templatePath) && templateFile != DefaultTemplateFile)
+                return BuildHtmlSnapshot(proj, neg, step1, sellerUser, ver, env, DefaultTemplateFile);
 
             var html = System.IO.File.Exists(templatePath)
                 ? System.IO.File.ReadAllText(templatePath, System.Text.Encoding.UTF8)
