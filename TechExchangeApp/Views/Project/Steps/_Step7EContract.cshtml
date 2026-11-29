@@ -1,0 +1,219 @@
+@model TechExchangeApp.Entities.ProjectContract
+@using Microsoft.EntityFrameworkCore
+@using TechExchangeApp.Enums
+@using TechExchangeApp.Services.EContracts
+@inject TechExchangeApp.Data.AppDbContext DbCtx
+@inject IEContractSigningService EContractSvc
+@inject TechExchangeApp.Interfaces.ISystemParameterService SysParams
+@{
+    // Bước 7 cho hợp đồng ký trên eContract MobiFone: Sàn chỉ gửi, phát hành, theo dõi; người ký ký trên web eContract
+    var c = Model;
+    var view = await EContractSvc.GetViewAsync(c.Id);
+    var state = (EContractIntegrationState)view.IntegrationState;
+
+    var proj = await DbCtx.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == c.ProjectId);
+    int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var me);
+    bool isBuyer = proj?.CreatedBy == me;
+
+    var partyIds = new[] { proj?.SelectedSellerId, proj?.CreatedBy }.Where(x => x.HasValue).Select(x => x!.Value).ToList();
+    var users = await DbCtx.Users.AsNoTracking().Where(u => partyIds.Contains(u.Id))
+        .Select(u => new { u.Id, Name = u.FullName ?? u.UserName, u.Email, u.SoDinhDanh }).ToListAsync();
+    var nccMst = await DbCtx.NhaCungUngs.AsNoTracking()
+        .Where(n => n.UserId != null && partyIds.Contains(n.UserId.Value) && n.LanguageId == 1 && n.MaSoThue != null && n.MaSoThue != "")
+        .Select(n => n.UserId!.Value).Distinct().ToListAsync();
+
+    bool notSent = view.EContractId == null && (state == EContractIntegrationState.None || state == EContractIntegrationState.Failed);
+    bool canPublish = isBuyer && (notSent || state == EContractIntegrationState.Created);
+    bool canSync = view.EContractId != null || state == EContractIntegrationState.Unknown;
+
+    string eContractSite = "https://mobifone-econtract.vn";
+    var baseUrl = await SysParams.GetAsync(TechExchangeApp.Configuration.ParameterKeys.EContractBaseUrl);
+    if (Uri.TryCreate(baseUrl?.Trim(), UriKind.Absolute, out var bu) && bu.Scheme == Uri.UriSchemeHttps)
+        eContractSite = $"https://{bu.Authority}";
+
+    var (stateText, stateCls) = state switch
+    {
+        EContractIntegrationState.None => ("Chưa gửi sang eContract", "bg-secondary"),
+        EContractIntegrationState.Creating => ("Đang tạo trên eContract", "bg-info text-dark"),
+        EContractIntegrationState.Created => ("Đã tạo, chưa phát hành", "bg-info text-dark"),
+        EContractIntegrationState.Issuing => ("Đang phát hành", "bg-info text-dark"),
+        EContractIntegrationState.Processing => ("Đang chờ các bên ký trên eContract", "bg-warning text-dark"),
+        EContractIntegrationState.Completed => ("Đã ký đầy đủ", "bg-success"),
+        EContractIntegrationState.Failed => view.EContractStatus == EContractConstants.ContractRejected ? ("Bị từ chối ký trên eContract", "bg-danger")
+                                          : view.EContractStatus == EContractConstants.ContractCancelled ? ("Đã hủy trên eContract", "bg-danger")
+                                          : ("Gửi chưa thành công", "bg-danger"),
+        EContractIntegrationState.Unknown => ("Chưa rõ kết quả, cần đối soát", "bg-danger"),
+        _ => ("Đang xử lý", "bg-secondary")
+    };
+}
+
+<div class="alert alert-primary d-flex gap-3 align-items-start mb-3">
+    <i class="fas fa-file-signature fa-2x mt-1"></i>
+    <div>
+        <strong>Hợp đồng này ký trên eContract MobiFone</strong>
+        <div class="small mt-1">
+            Sàn gửi bản hợp đồng đã được 3 bên duyệt sang eContract. Người đại diện từng bên nhận email mật khẩu tạm,
+            đăng nhập eContract và ký bằng USB Token tại đó. Sàn không nhận mật khẩu, mã PIN hay chứng thư số của người ký.
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card border-0 bg-light h-100">
+            <div class="card-body small">
+                <h6 class="fw-bold text-primary mb-2"><i class="fas fa-file-contract me-1"></i>Thông tin hợp đồng</h6>
+                <dl class="row mb-0">
+                    <dt class="col-5">Tiêu đề:</dt><dd class="col-7 fw-semibold">@c.Title</dd>
+                    <dt class="col-5">Phiên bản:</dt><dd class="col-7">@($"v{c.VersionNumber}")</dd>
+                    <dt class="col-5">Số trên eContract:</dt><dd class="col-7">@(view.EContractNo ?? "—")</dd>
+                    <dt class="col-5">Trạng thái:</dt><dd class="col-7"><span class="badge @stateCls">@stateText</span></dd>
+                    @if (view.IssuedAt != null)
+                    {
+                        <dt class="col-5">Phát hành lúc:</dt><dd class="col-7">@view.IssuedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+                    }
+                    @if (view.SyncedAt != null)
+                    {
+                        <dt class="col-5">Kiểm tra lần cuối:</dt><dd class="col-7">@view.SyncedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+                    }
+                </dl>
+                @if (view.HasFrozenPdf)
+                {
+                    <a class="btn btn-sm btn-outline-primary mt-2" target="_blank" href="/Signing/EContractFrozenPdf?contractId=@c.Id">
+                        <i class="fas fa-file-pdf me-1"></i>Xem bản PDF gửi ký
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 bg-light h-100">
+            <div class="card-body small">
+                <h6 class="fw-bold text-primary mb-2"><i class="fas fa-users me-1"></i>Người ký</h6>
+                @foreach (var (label, uid) in new[] { ("Bên A (Bên bán)", proj?.SelectedSellerId), ("Bên B (Bên mua)", proj?.CreatedBy) })
+                {
+                    var u = users.FirstOrDefault(x => x.Id == uid);
+                    bool hasCard = !string.IsNullOrWhiteSpace(u?.SoDinhDanh) || (uid.HasValue && nccMst.Contains(uid.Value));
+                    <div class="d-flex justify-content-between align-items-start border-bottom py-2">
+                        <div>
+                            <div class="fw-semibold">@label: @(u?.Name ?? "—")</div>
+                            <div class="text-muted">@(u?.Email ?? "Chưa có email")</div>
+                        </div>
+                        @if (notSent)
+                        {
+                            if (hasCard)
+                            {
+                                <span class="badge bg-success-subtle text-success border"><i class="fas fa-check me-1"></i>Đã có MST/CCCD</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning-subtle text-dark border"><i class="fas fa-exclamation me-1"></i>Chưa có MST/CCCD</span>
+                            }
+                        }
+                    </div>
+                    @if (notSent && !hasCard && uid == me)
+                    {
+                        <div class="alert alert-warning py-2 px-3 mt-2 mb-0">
+                            Vui lòng khai <strong>Mã số thuế / Số CCCD</strong> trong
+                            <a href="/Account/Profile" class="alert-link">Hồ sơ tài khoản</a> (khớp chứng thư số trên USB Token) trước khi gửi eContract.
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(view.LastError) && state != EContractIntegrationState.Completed && state != EContractIntegrationState.Processing)
+{
+    <div class="alert alert-danger small"><i class="fas fa-exclamation-triangle me-1"></i>Lần gửi gần nhất: @view.LastError</div>
+}
+
+@if (state == EContractIntegrationState.Processing)
+{
+    <div class="card border-warning mb-3">
+        <div class="card-body small">
+            <h6 class="fw-bold"><i class="fas fa-list-ol me-1"></i>Hướng dẫn ký trên eContract</h6>
+            <ol class="mb-2">
+                <li>Kiểm tra email (cả thư rác) để nhận tài khoản và mật khẩu tạm do eContract MobiFone gửi.</li>
+                <li>Đăng nhập trang eContract, cài plugin ký số của eContract nếu được yêu cầu.</li>
+                <li>Cắm USB Token, chọn nhà cung cấp chữ ký số và ký hợp đồng.</li>
+                <li>Sau khi cả hai bên ký, Sàn tự cập nhật (khoảng 10 phút) hoặc bấm <strong>Kiểm tra trạng thái</strong>.</li>
+            </ol>
+            <a href="@eContractSite" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning">
+                <i class="fas fa-up-right-from-square me-1"></i>Mở eContract MobiFone
+            </a>
+        </div>
+    </div>
+}
+
+@if (state == EContractIntegrationState.Completed)
+{
+    <div class="alert alert-success d-flex align-items-center gap-3">
+        <i class="fas fa-check-double fa-2x"></i>
+        <div class="flex-grow-1">
+            <strong class="d-block">Hợp đồng đã được ký đầy đủ trên eContract.</strong>
+            @if (view.CompletedAt != null)
+            {
+                <span class="small">Đồng bộ về Sàn lúc @view.CompletedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+            }
+        </div>
+        @if (view.HasSignedPdf)
+        {
+            <a href="/Signing/DownloadSignedPdf?contractId=@c.Id&mode=view" target="_blank" class="btn btn-sm btn-outline-success"><i class="fas fa-eye me-1"></i>Xem</a>
+            <a href="/Signing/DownloadSignedPdf?contractId=@c.Id&mode=download" class="btn btn-sm btn-success"><i class="fas fa-download me-1"></i>Tải PDF đã ký</a>
+        }
+    </div>
+}
+
+<div class="d-flex flex-wrap gap-2">
+    @if (canPublish)
+    {
+        <button type="button" class="btn btn-primary" onclick="s7e_publish(this)">
+            <i class="fas fa-paper-plane me-1"></i>@(state == EContractIntegrationState.Created ? "Phát hành trên eContract" : "Gửi & phát hành trên eContract")
+        </button>
+    }
+    else if (notSent && !isBuyer)
+    {
+        <div class="text-muted small align-self-center"><i class="fas fa-info-circle me-1"></i>Bên mua (người chốt hợp đồng) sẽ gửi hợp đồng sang eContract.</div>
+    }
+    @if (canSync && state != EContractIntegrationState.Completed)
+    {
+        <button type="button" class="btn btn-outline-secondary" onclick="s7e_sync(this)">
+            <i class="fas fa-rotate me-1"></i>Kiểm tra trạng thái
+        </button>
+    }
+</div>
+
+<script>
+    (function () {
+        const contractId = @c.Id;
+        function toast(msg, type) {
+            if (typeof s7_toast === 'function') s7_toast(msg, type); else alert(msg);
+        }
+        async function post(url, btn, confirmText) {
+            if (confirmText && !confirm(confirmText)) return;
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang xử lý...';
+            try {
+                const r = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contractId })
+                });
+                const d = await r.json();
+                toast(d.message || (d.success ? 'Thành công.' : 'Có lỗi xảy ra.'), d.success ? 'success' : 'danger');
+                if (d.success) setTimeout(() => location.reload(), 1500);
+            } catch (e) {
+                toast('Lỗi kết nối: ' + e.message, 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        }
+        window.s7e_publish = btn => post('/Signing/EContractPublish', btn,
+            'Gửi hợp đồng sang eContract MobiFone và phát hành cho hai bên ký? Sau khi phát hành không sửa được nội dung trên Sàn.');
+        window.s7e_sync = btn => post('/Signing/EContractSync', btn);
+    })();
+</script>

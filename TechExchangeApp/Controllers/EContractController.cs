@@ -160,6 +160,12 @@ namespace TechExchangeApp.Controllers
                 return NotFound();
             }
 
+            if (await IsSignedOnEContractAsync(eContract.ProjectId))
+            {
+                TempData["Message"] = Services.EContracts.EContractSigning.BlockedMessage;
+                return RedirectToAction(nameof(Details), new { id = eContract.Id });
+            }
+
             if (!string.IsNullOrEmpty(eContract.NguoiKyBenA))
             {
                 TempData["Message"] = "Bên A đã ký!";
@@ -199,6 +205,12 @@ namespace TechExchangeApp.Controllers
                 return NotFound();
             }
 
+            if (await IsSignedOnEContractAsync(eContract.ProjectId))
+            {
+                TempData["Message"] = Services.EContracts.EContractSigning.BlockedMessage;
+                return RedirectToAction(nameof(Details), new { id = eContract.Id });
+            }
+
             if (!string.IsNullOrEmpty(eContract.NguoiKyBenB))
             {
                 TempData["Message"] = "Bên B đã ký!";
@@ -225,6 +237,14 @@ namespace TechExchangeApp.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Details), new { id = eContract.Id });
+        }
+
+        /// <summary>Hợp đồng đang dùng của dự án ký qua eContract MobiFone thì khóa ký mô phỏng ở bảng EContracts.</summary>
+        private async Task<bool> IsSignedOnEContractAsync(int? projectId)
+        {
+            if (projectId == null) return false;
+            return await _context.ProjectContracts.AnyAsync(c => c.ProjectId == projectId && c.IsActive
+                && c.SigningProvider == Services.EContracts.EContractConstants.ProviderName);
         }
     }
 }

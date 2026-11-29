@@ -56,6 +56,8 @@ namespace TechExchangeApp.Services
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null)
                 return (false, "Không tìm thấy hợp đồng.", 0);
+            if (EContracts.EContractSigning.IsEContract(contract))
+                return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
             if (!_configuration.GetValue<bool>("Signing:TestMode") &&
                 contract.StatusId < (int)ContractStatus.ReadyToSign)
@@ -115,6 +117,8 @@ namespace TechExchangeApp.Services
             var req = await _context.ContractSignatureRequests.FindAsync(requestId);
             if (req == null || req.StatusId != (int)ContractSignatureStatus.Pending)
                 return (false, "Phiên ký không hợp lệ hoặc đã hết hạn.");
+            if (EContracts.EContractSigning.IsEContract(await _context.ProjectContracts.FindAsync(req.ContractId)))
+                return (false, EContracts.EContractSigning.BlockedMessage);
 
             // Verify OTP
             var isTestMode = _configuration.GetValue<bool>("ESign:TestMode", true);
@@ -185,6 +189,8 @@ namespace TechExchangeApp.Services
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null)
                 return (false, "Không tìm thấy hợp đồng.", 0);
+            if (EContracts.EContractSigning.IsEContract(contract))
+                return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
             if (!_configuration.GetValue<bool>("Signing:TestMode") &&
                 contract.StatusId < (int)ContractStatus.ReadyToSign)
@@ -242,6 +248,8 @@ namespace TechExchangeApp.Services
             var req = await _context.ContractSignatureRequests.FindAsync(requestId);
             if (req == null || req.StatusId != (int)ContractSignatureStatus.Pending)
                 return (false, "Phiên ký không hợp lệ hoặc đã hết hạn.");
+            if (EContracts.EContractSigning.IsEContract(await _context.ProjectContracts.FindAsync(req.ContractId)))
+                return (false, EContracts.EContractSigning.BlockedMessage);
 
             var isTestMode = _configuration.GetValue<bool>("ESign:TestMode", true);
             bool otpOk;
@@ -307,6 +315,8 @@ namespace TechExchangeApp.Services
         {
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null) return (false, "Không tìm thấy hợp đồng.", 0);
+            if (EContracts.EContractSigning.IsEContract(contract))
+                return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
             if (contract.StatusId < (int)ContractStatus.ReadyToSign)
                 return (false, "Hợp đồng chưa ReadyToSign.", 0);
@@ -364,6 +374,8 @@ namespace TechExchangeApp.Services
         {
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null) return (false, "Không tìm thấy hợp đồng.", 0);
+            if (EContracts.EContractSigning.IsEContract(contract))
+                return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
             if (contract.StatusId < (int)ContractStatus.ReadyToSign)
                 return (false, "Hợp đồng chưa ReadyToSign.", 0);
@@ -436,6 +448,11 @@ namespace TechExchangeApp.Services
 
             var contract = await _context.ProjectContracts.FindAsync(req.ContractId);
             if (contract == null) return false;
+            if (EContracts.EContractSigning.IsEContract(contract))
+            {
+                _logger.LogWarning("Callback: contract {Id} ký qua eContract, bỏ qua callback {Provider}.", contract.Id, provider);
+                return false;
+            }
 
             // Save signed file
             string? signedPath  = null;
@@ -510,10 +527,13 @@ namespace TechExchangeApp.Services
         // ─── Complete Step 7 when both signed ─────────────────────────────────
         public async Task<bool> TryCompleteStep7Async(int projectId, int contractId)
         {
+            var contract = await _context.ProjectContracts.FindAsync(contractId);
+            // Hợp đồng eContract hoàn thành Bước 7 bằng EContractSigningService
+            if (EContracts.EContractSigning.IsEContract(contract)) return false;
+
             var status = await GetStatusAsync(contractId);
             if (!status.FullySigned) return false;
 
-            var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract != null)
             {
                 contract.StatusId    = (int)ContractStatus.FullySigned;
@@ -539,6 +559,8 @@ namespace TechExchangeApp.Services
             {
                 var contract = await _context.ProjectContracts.FindAsync(contractId);
                 if (contract == null) return false;
+                if (EContracts.EContractSigning.IsEContract(contract))
+                    return !string.IsNullOrEmpty(contract.SignedFilePath) && File.Exists(contract.SignedFilePath);
 
                 bool hasFile = !string.IsNullOrEmpty(contract.SignedFilePath) && File.Exists(contract.SignedFilePath);
                 if (hasFile && !rebuild) return true;

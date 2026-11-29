@@ -24,6 +24,8 @@ namespace TechExchangeApp.Controllers
         private readonly Services.HtmlToPdfService  _htmlToPdf;
         private readonly IWebHostEnvironment        _env;
         private readonly bool                       _signingTestMode; // Added
+        private readonly Services.EContracts.IEContractSigningService _eContract;
+        private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache _cache;
 
         public SigningController(
             AppDbContext context, UserManager<ApplicationUser> userManager,
@@ -33,8 +35,12 @@ namespace TechExchangeApp.Controllers
             Services.PdfSigningService pdfSigner,
             Services.HtmlToPdfService htmlToPdf,
             IWebHostEnvironment env,
-            IConfiguration config) // Added IConfiguration
+            IConfiguration config, // Added IConfiguration
+            Services.EContracts.IEContractSigningService eContract,
+            Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
         {
+            _eContract  = eContract;
+            _cache      = cache;
             _context    = context;
             _userManager = userManager;
             _signing    = signing;
@@ -365,6 +371,8 @@ namespace TechExchangeApp.Controllers
                 var contract = await _context.ProjectContracts.FindAsync(contractId);
                 if (contract == null)
                     return Json(new { success = false, message = "Hợp đồng không tồn tại." });
+                if (Services.EContracts.EContractSigning.IsEContract(contract))
+                    return Json(new { success = false, message = Services.EContracts.EContractSigning.BlockedMessage });
 
                 // ─ Priority 1: uploaded PDF file
                 byte[] pdfBytes = Array.Empty<byte>();
@@ -488,6 +496,79 @@ namespace TechExchangeApp.Controllers
             }
         }
 
+        // ═══ eContract MobiFone (hợp đồng có SigningProvider = ECONTRACT) ═══
+
+        private async Task<(Entities.ProjectContract? contract, int role)> GetEContractRoleAsync(int contractId)
+        {
+            var contract = await _context.ProjectContracts.FindAsync(contractId);
+            if (contract == null) return (null, 0);
+            var userId = GetUserId();
+            var proj = await _context.Projects.FindAsync(contract.ProjectId);
+            if (proj?.CreatedBy == userId) return (contract, 1);
+            if (proj?.SelectedSellerId == userId) return (contract, 2);
+            bool consultant = await _context.ProjectMembers
+                .AnyAsync(m => m.ProjectId == contract.ProjectId && m.UserId == userId && m.Role == 3);
+            return (contract, consultant ? 3 : 0);
+        }
+
+        // ─── POST /Signing/EContractPublish — Bên mua (người chốt) gửi và phát hành trên eContract ──
+        [HttpPost, IgnoreAntiforgeryToken]
+        public async Task<IActionResult> EContractPublish([FromBody] EContractPublishDto dto)
+        {
+            try
+            {
+                var (contract, role) = await GetEContractRoleAsync(dto.ContractId);
+                if (contract == null) return Json(new { success = false, message = "Hợp đồng không tồn tại." });
+                if (role != 1) return Json(new { success = false, message = "Chỉ Bên mua (người chốt hợp đồng) được gửi sang eContract." });
+
+                var (ok, msg) = await _eContract.PublishAsync(dto.ContractId, GetUserId());
+                return Json(new { success = ok, message = msg });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "EContractPublish error");
+                return Json(new { success = false, message = "Có lỗi khi gửi sang eContract. Vui lòng thử lại sau hoặc liên hệ quản trị Sàn." });
+            }
+        }
+
+        // ─── POST /Signing/EContractSync — Kiểm tra trạng thái (giới hạn 30 giây/lần mỗi hợp đồng) ──
+        [HttpPost, IgnoreAntiforgeryToken]
+        public async Task<IActionResult> EContractSync([FromBody] ContractIdOnlyDto dto)
+        {
+            try
+            {
+                var (contract, role) = await GetEContractRoleAsync(dto.ContractId);
+                if (contract == null) return Json(new { success = false, message = "Hợp đồng không tồn tại." });
+                if (role == 0) return Forbid();
+
+                var key = $"econtract:sync:{dto.ContractId}";
+                if (_cache.TryGetValue(key, out _))
+                    return Json(new { success = false, message = "Vừa kiểm tra xong, vui lòng thử lại sau 30 giây." });
+                Microsoft.Extensions.Caching.Memory.CacheExtensions.Set(_cache, key, true, TimeSpan.FromSeconds(30));
+
+                var (ok, msg) = await _eContract.SyncAsync(dto.ContractId, GetUserId());
+                return Json(new { success = ok, message = msg });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "EContractSync error");
+                return Json(new { success = false, message = "Có lỗi khi kiểm tra trạng thái. Vui lòng thử lại sau." });
+            }
+        }
+
+        // ─── GET /Signing/EContractFrozenPdf?contractId= — xem bản PDF đã khóa gửi eContract ──
+        [HttpGet]
+        public async Task<IActionResult> EContractFrozenPdf(int contractId)
+        {
+            var (contract, role) = await GetEContractRoleAsync(contractId);
+            if (contract == null) return NotFound();
+            if (role == 0) return Forbid();
+            if (!Services.EContracts.EContractSigning.IsEContract(contract)
+                || string.IsNullOrEmpty(contract.FrozenPdfPath) || !System.IO.File.Exists(contract.FrozenPdfPath))
+                return NotFound("Chưa có bản PDF đã khóa.");
+            return File(await System.IO.File.ReadAllBytesAsync(contract.FrozenPdfPath), "application/pdf");
+        }
+
         // ─── GET /Signing/SignedPdfInfo?contractId= — check if signed PDF exists ──
         [HttpGet]
         public async Task<IActionResult> SignedPdfInfo(int contractId)
@@ -520,6 +601,8 @@ namespace TechExchangeApp.Controllers
                 var contract = await _context.ProjectContracts.FindAsync(dto.ContractId);
                 if (contract == null)
                     return Json(new { success = false, message = "Hợp đồng không tồn tại." });
+                if (Services.EContracts.EContractSigning.IsEContract(contract))
+                    return Json(new { success = false, message = Services.EContracts.EContractSigning.BlockedMessage });
 
                 var proj = await _context.Projects.FindAsync(contract.ProjectId);
                 bool isBuyer  = proj?.CreatedBy == userId;
@@ -744,5 +827,13 @@ namespace TechExchangeApp.Controllers
         public string? CertSubject { get; set; }
         /// <summary>Certificate issuer (CN=...)</summary>
         public string? CertIssuer { get; set; }
+    }
+    public class ContractIdOnlyDto
+    {
+        public int ContractId { get; set; }
+    }
+    public class EContractPublishDto
+    {
+        public int ContractId { get; set; }
     }
 }

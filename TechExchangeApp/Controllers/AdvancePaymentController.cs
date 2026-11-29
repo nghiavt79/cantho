@@ -123,8 +123,11 @@ namespace TechExchangeApp.Controllers
                     _context.AdvancePaymentConfirmations.Add(model);
                     await _context.SaveChangesAsync();
 
-                    // Complete Step 7
-                    await _workflowService.CompleteStep(model.ProjectId.Value, 7);
+                    // Complete Step 7 — trừ hợp đồng ký trên eContract (Bước 7 chỉ xong khi eContract báo đã ký)
+                    var pid = model.ProjectId.Value;
+                    if (!await _context.ProjectContracts.AnyAsync(c => c.ProjectId == pid && c.IsActive
+                            && c.SigningProvider == Services.EContracts.EContractConstants.ProviderName))
+                        await _workflowService.CompleteStep(pid, 7);
 
                     return RedirectToAction("Details", "Project", new { id = model.ProjectId });
                 }

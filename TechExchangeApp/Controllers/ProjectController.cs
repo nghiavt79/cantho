@@ -1170,6 +1170,10 @@ namespace TechExchangeApp.Controllers
         {
             var entity = await _context.EContracts.FirstOrDefaultAsync(x => x.ProjectId == projectId);
             if (entity == null) return false;
+            // Hợp đồng ký trên eContract MobiFone: trạng thái ký chỉ lấy từ eContract
+            if (await _context.ProjectContracts.AnyAsync(c => c.ProjectId == projectId && c.IsActive
+                    && c.SigningProvider == Services.EContracts.EContractConstants.ProviderName))
+                return false;
 
             entity.SoHopDong = formData.GetValueOrDefault("SoHopDong", entity.SoHopDong);
             entity.NguoiKyBenA = formData.GetValueOrDefault("NguoiKyBenA", entity.NguoiKyBenA);

@@ -102,5 +102,9 @@ namespace TechExchangeApp.Entities
         // ── Đồng ý xử lý dữ liệu cá nhân khi đăng ký (HSMT 2.11) ──
         public DateTime? ConsentAt { get; set; }
         public string? ConsentVersion { get; set; }
+
+        // ── Số định danh người ký: MST (doanh nghiệp) hoặc CCCD (cá nhân), khớp chứng thư số khi ký eContract ──
+        [System.ComponentModel.DataAnnotations.StringLength(20)]
+        public string? SoDinhDanh { get; set; }
     }
 }

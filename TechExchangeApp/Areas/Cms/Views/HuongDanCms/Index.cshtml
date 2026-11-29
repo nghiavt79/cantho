@@ -623,6 +623,17 @@
                             </ul>
                         </article>
                         <article>
+                            <h4>Ký hợp đồng qua eContract MobiFone</h4>
+                            <p>Mặc định hợp đồng ký bằng USB Token qua phần mềm TechExchange LocalSigner. Khi bật <code>ECONTRACT_ENABLED = 1</code>, hợp đồng nào được Bên mua chốt "Sẵn sàng ký" từ lúc đó sẽ ký trên eContract MobiFone.</p>
+                            <ul>
+                                <li>Hợp đồng đã chốt trước khi bật, kể cả hợp đồng đang ký dở, vẫn ký bằng LocalSigner. Tắt lại tham số chỉ ảnh hưởng hợp đồng chốt sau đó; hợp đồng đã gửi eContract vẫn được theo dõi tiếp.</li>
+                                <li>Người đại diện ký của hai bên phải khai Mã số thuế / Số CCCD trong Hồ sơ tài khoản (khớp chứng thư số trên USB Token). Nhà cung ứng chưa khai thì hệ thống lấy mã số thuế trong hồ sơ nhà cung ứng.</li>
+                                <li>Ở Bước 7, Bên mua bấm "Gửi &amp; phát hành trên eContract". Hai bên nhận email mật khẩu tạm từ eContract, đăng nhập và ký trên trang eContract.</li>
+                                <li>Sàn tự kiểm tra trạng thái khoảng 10 phút một lần, hoặc bấm "Kiểm tra trạng thái". Khi hai bên đã ký, Sàn tải bản PDF đã ký về và hoàn thành Bước 7.</li>
+                                <li>Trạng thái "Chưa rõ kết quả, cần đối soát": không gửi lại; bấm Kiểm tra trạng thái, nếu vẫn chưa rõ thì liên hệ MobiFone đối chiếu theo số hợp đồng hiển thị (dạng MKX-…).</li>
+                            </ul>
+                        </article>
+                        <article>
                             <h4>Tin nhắn SMS</h4>
                             <p>Kênh SMS dùng gửi mã xác thực, nhắc lịch, thông báo giao dịch.</p>
                             <ul>

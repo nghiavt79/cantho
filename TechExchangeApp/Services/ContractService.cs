@@ -15,12 +15,15 @@ namespace TechExchangeApp.Services
         private readonly IWorkflowService          _workflow;
         private readonly IWebHostEnvironment       _env;
         private readonly ILogger<ContractService>  _logger;
+        private readonly EContracts.IEContractSigningService _eContract;
 
         public ContractService(AppDbContext context, IHashService hash,
             IContractAuditService audit, IContractApprovalService approval,
             IWorkflowService workflow, IWebHostEnvironment env,
-            ILogger<ContractService> logger)
+            ILogger<ContractService> logger,
+            EContracts.IEContractSigningService eContract)
         {
+            _eContract = eContract;
             _context  = context;
             _hash     = hash;
             _audit    = audit;
@@ -155,6 +158,10 @@ namespace TechExchangeApp.Services
             if (!allApproved)
                 return (false, "Chưa đủ 3 bên phê duyệt (Buyer + Seller + Tư vấn).");
 
+            // ECONTRACT_ENABLED = 0: giữ luồng ký cũ (LocalSigner/OTP); = 1: khóa PDF và chuyển sang eContract
+            var (prepared, prepareMessage) = await _eContract.PrepareOnReadyToSignAsync(contract);
+            if (!prepared) return (false, prepareMessage);
+
             contract.StatusId      = (int)ContractStatus.ReadyToSign;
             contract.ReadyToSignAt = DateTime.UtcNow;
             contract.ModifiedBy    = userId;
@@ -168,6 +175,8 @@ namespace TechExchangeApp.Services
             await _audit.AppendAsync("ProjectContract", contractId.ToString(), "ReadyToSign",
                 new { userId }, userId);
 
+            if (EContracts.EContractSigning.IsEContract(contract))
+                return (true, "✅ Hợp đồng đã được chốt. Bước 7 đã mở: hợp đồng sẽ ký trên eContract MobiFone.");
             return (true, "✅ Hợp đồng đã được chốt ReadyToSign. Bước 7 đã mở.");
         }
 

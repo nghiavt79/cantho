@@ -61,6 +61,7 @@ namespace TechExchangeApp.Services
                 LastLogin         = user.LastLogin,
                 Created           = user.Created,
                 AccountTypeId     = user.AccountTypeId,
+                SoDinhDanh        = user.SoDinhDanh,
                 PhoneVerified     = user.PhoneVerified,
                 EmailVerified     = user.EmailVerified,
                 VerificationLevel = user.VerificationLevel,
@@ -77,6 +78,7 @@ namespace TechExchangeApp.Services
             user.Email           = model.Email;
             user.NormalizedEmail = model.Email.ToUpperInvariant();
             user.AccountTypeId   = model.AccountTypeId;
+            user.SoDinhDanh      = string.IsNullOrWhiteSpace(model.SoDinhDanh) ? null : model.SoDinhDanh.Trim();
 
             _context.Users.Update(user);
             await _context.SaveChangesAsync();

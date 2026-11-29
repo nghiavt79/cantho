@@ -253,6 +253,11 @@
                 </div>
             </div>
         }
+        else if (TechExchangeApp.Services.EContracts.EContractSigning.IsEContract(contract))
+        {
+            <!-- Hợp đồng chốt khi ECONTRACT_ENABLED = 1: ký trên eContract MobiFone -->
+            <partial name="~/Views/Project/Steps/_Step7EContract.cshtml" model="contract" />
+        }
         else
         {
             <!-- TechExchange LocalSigner download banner (chỉ hiện khi có user dùng CA) -->

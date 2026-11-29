@@ -26,6 +26,10 @@ namespace TechExchangeApp.ViewModel
         /// <summary>1 = Cá nhân, 2 = Doanh nghiệp</summary>
         public int AccountTypeId { get; set; } = 1;
 
+        /// <summary>MST (doanh nghiệp) hoặc CCCD (cá nhân) của người đại diện ký hợp đồng</summary>
+        [RegularExpression(@"^[0-9A-Za-z\-]{9,20}$", ErrorMessage = "MST/CCCD gồm 9–20 ký tự chữ số, chữ cái hoặc dấu -")]
+        public string? SoDinhDanh { get; set; }
+
         // Verification status  
         public bool PhoneVerified { get; set; }
         public bool EmailVerified { get; set; }

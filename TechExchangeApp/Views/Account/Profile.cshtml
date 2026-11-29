@@ -142,6 +142,13 @@
                                     </div>
                                 </div>
 
+                                <div class="mb-3">
+                                    <label asp-for="SoDinhDanh" class="form-label">@Html.Text("profile.soDinhDanh")</label>
+                                    <input asp-for="SoDinhDanh" class="form-control" maxlength="20" placeholder="@Html.Text("profile.soDinhDanhPh")">
+                                    <div class="form-text">@Html.Text("profile.soDinhDanhHint")</div>
+                                    <span asp-validation-for="SoDinhDanh" class="text-danger small"></span>
+                                </div>
+
                                 <div class="row text-muted small">
                                     <div class="col-6">@Html.Text("profile.lastLogin"): @(Model.LastLogin?.ToString("dd/MM/yyyy HH:mm") ?? Html.Text("profile.none"))</div>
                                     <div class="col-6">@Html.Text("profile.createdDate"): @(Model.Created?.ToString("dd/MM/yyyy") ?? "N/A")</div>

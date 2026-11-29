@@ -8,6 +8,8 @@ namespace TechExchangeApp.Enums
         SellerHSM             = 4,
         SellerOtpESign        = 5,
         BuyerCA_Remote        = 6,
-        BuyerUSBToken_Local   = 7
+        BuyerUSBToken_Local   = 7,
+        BuyerEContract        = 8,  // ký trên eContract MobiFone
+        SellerEContract       = 9
     }
 }

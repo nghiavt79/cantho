@@ -267,6 +267,8 @@ builder.Services.AddHttpClient<TechExchangeApp.Services.EContracts.IEContractCli
     client.Timeout = TimeSpan.FromSeconds(120);
 }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<TechExchangeApp.Services.EContracts.ISignaturePlacementService, TechExchangeApp.Services.EContracts.SignaturePlacementService>();
+builder.Services.AddScoped<TechExchangeApp.Services.EContracts.IEContractSigningService, TechExchangeApp.Services.EContracts.EContractSigningService>();
+builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.EContractSyncBackgroundService>();
 
 
 // --- AI Semantic Matching Services ---
