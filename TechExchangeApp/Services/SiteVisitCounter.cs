@@ -51,7 +51,7 @@ namespace TechExchangeApp.Services
         }
 
         /// <summary>
-        /// Số liệu khối "Thống kê truy cập" ở footer: đang online, lượt xem trang hôm nay / tuần này (từ thứ Hai) / tháng này / tổng.
+        /// Số liệu khối "Thống kê truy cập" ở footer: đang online, lượt xem trang hôm nay / 7 ngày qua / 30 ngày qua / tổng (cuốn chiếu nên luôn hôm nay ≤ 7 ngày ≤ 30 ngày ≤ tổng).
         /// Trả null nếu chưa đọc được bảng SiteVisitDaily (footer ẩn khối thống kê).
         /// </summary>
         public async Task<SiteVisitStats?> GetStatsAsync(HttpContext ctx)
@@ -66,8 +66,8 @@ namespace TechExchangeApp.Services
             if (totals == null) return null;
 
             var today = now.Date;
-            var weekStart = WeekStart(today);
-            var monthStart = new DateTime(today.Year, today.Month, 1);
+            var weekStart = today.AddDays(-6);   // 7 ngày qua, gồm hôm nay
+            var monthStart = today.AddDays(-29); // 30 ngày qua, gồm hôm nay
             long pToday = 0, pWeek = 0, pMonth = 0, pTotal = 0;
             int online;
             lock (_lock)
@@ -99,9 +99,9 @@ namespace TechExchangeApp.Services
                     return cached;
 
                 var today = now.Date;
-                var weekStart = WeekStart(today);
-                var monthStart = new DateTime(today.Year, today.Month, 1);
-                var from = weekStart < monthStart ? weekStart : monthStart;
+                var weekStart = today.AddDays(-6);   // 7 ngày qua, gồm hôm nay
+                var monthStart = today.AddDays(-29); // 30 ngày qua, gồm hôm nay
+                var from = monthStart;
 
                 var db = ctx.RequestServices.GetRequiredService<AppDbContext>();
                 var visits = db.SiteVisitDaily.AsNoTracking();
@@ -144,8 +144,6 @@ namespace TechExchangeApp.Services
             if (_lastSeen.Count < MaxOnlineKeys || _lastSeen.ContainsKey(key))
                 _lastSeen[key] = now;
         }
-
-        private static DateTime WeekStart(DateTime day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
         public async Task FlushAsync(AppDbContext db, CancellationToken ct)
         {
