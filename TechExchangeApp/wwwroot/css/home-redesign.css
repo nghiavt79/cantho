@@ -2454,6 +2454,115 @@ body.is-chat-open .action-dock-vr-shortcut {
     color: #fff;
 }
 
+/* Thống kê truy cập ở footer */
+.site-footer-v2__stats {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.18);
+}
+
+.site-footer-v2__stats-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+}
+
+.site-footer-v2 .site-footer-v2__stats-head h3 {
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.site-footer-v2__stats-head span {
+    color: #a9cfe8;
+    font-size: 13px;
+}
+
+.site-footer-v2__stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.site-footer-v2__stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px 18px;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.06);
+}
+
+.site-footer-v2__stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 19px;
+}
+
+.site-footer-v2__stat-icon--online i {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border: 3px solid rgba(52,211,153,0.45);
+    border-radius: 50%;
+    background: #34d399;
+    background-clip: padding-box;
+    box-shadow: 0 0 0 3px rgba(52,211,153,0.18);
+}
+
+.site-footer-v2__stat strong {
+    display: block;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.site-footer-v2__stat small {
+    display: block;
+    color: #b7d5e9;
+    font-size: 14px;
+}
+
+@media (max-width: 1199px) {
+    .site-footer-v2__stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .site-footer-v2__stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .site-footer-v2__stat {
+        gap: 12px;
+        padding: 12px 14px;
+    }
+
+    .site-footer-v2__stat--total {
+        grid-column: 1 / -1;
+    }
+
+    .site-footer-v2__stat strong {
+        font-size: 20px;
+    }
+}
+
 .site-footer-v2__bottom {
     display: flex;
     justify-content: space-between;

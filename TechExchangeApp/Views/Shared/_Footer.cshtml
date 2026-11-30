@@ -1,5 +1,8 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject TechExchangeApp.Services.SiteVisitCounter VisitCounter
 @{
+    var visitStats = await VisitCounter.GetStatsAsync(Context);
+    var numVi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
     var shortName = Configuration["SiteBranding:ShortName"] ?? "TechExchange";
     var organizationName = Configuration["SiteBranding:OrganizationName"] ?? "TechExchange";
     var tagline = Configuration["SiteBranding:Tagline"] ?? "";
@@ -68,6 +71,39 @@
                 </form>
             </div>
         </div>
+
+        @if (visitStats != null)
+        {
+            var numCulture = isEn ? System.Globalization.CultureInfo.InvariantCulture : numVi;
+            <div class="site-footer-v2__stats">
+                <div class="site-footer-v2__stats-head">
+                    <h3>@(isEn ? "Visitor statistics" : "Thống kê truy cập")</h3>
+                    <span>@(isEn ? "Updated at " + visitStats.UpdatedAt.ToString("HH:mm, MM/dd/yyyy", System.Globalization.CultureInfo.InvariantCulture) : "Cập nhật lúc " + visitStats.UpdatedAt.ToString("HH:mm, dd/MM/yyyy"))</span>
+                </div>
+                <div class="site-footer-v2__stats-grid">
+                    <div class="site-footer-v2__stat">
+                        <span class="site-footer-v2__stat-icon site-footer-v2__stat-icon--online"><i></i></span>
+                        <span><strong>@visitStats.Online.ToString("N0", numCulture)</strong><small>@(isEn ? "Online now" : "Đang online")</small></span>
+                    </div>
+                    <div class="site-footer-v2__stat">
+                        <span class="site-footer-v2__stat-icon"><i class="bi bi-calendar3"></i></span>
+                        <span><strong>@visitStats.Today.ToString("N0", numCulture)</strong><small>@(isEn ? "Today" : "Hôm nay")</small></span>
+                    </div>
+                    <div class="site-footer-v2__stat">
+                        <span class="site-footer-v2__stat-icon"><i class="bi bi-graph-up-arrow"></i></span>
+                        <span><strong>@visitStats.Week.ToString("N0", numCulture)</strong><small>@(isEn ? "This week" : "Tuần này")</small></span>
+                    </div>
+                    <div class="site-footer-v2__stat">
+                        <span class="site-footer-v2__stat-icon"><i class="bi bi-bar-chart-line"></i></span>
+                        <span><strong>@visitStats.Month.ToString("N0", numCulture)</strong><small>@(isEn ? "This month" : "Trong tháng")</small></span>
+                    </div>
+                    <div class="site-footer-v2__stat site-footer-v2__stat--total">
+                        <span class="site-footer-v2__stat-icon"><i class="bi bi-people"></i></span>
+                        <span><strong>@visitStats.Total.ToString("N0", numCulture)</strong><small>@(isEn ? "Total visits" : "Tổng lượt truy cập")</small></span>
+                    </div>
+                </div>
+            </div>
+        }
 
         <div class="site-footer-v2__bottom">
             <span>© @DateTime.Now.Year @shortName. All rights reserved.</span>
