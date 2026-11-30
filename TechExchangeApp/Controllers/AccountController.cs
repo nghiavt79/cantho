@@ -18,6 +18,7 @@ namespace TechExchangeApp.Controllers
         private readonly IVerificationService _verify;
         private readonly string _domainName;
         private readonly string _mainDomain;
+        private readonly int _siteId;
 
         public AccountController(
             UserManager<ApplicationUser> userManager, 
@@ -35,6 +36,8 @@ namespace TechExchangeApp.Controllers
             var raw = appSettings?.Value?.MainDomain ?? string.Empty;
             _domainName = string.IsNullOrWhiteSpace(raw) ? "mekongx.vn" : new Uri(raw).Host;
             _mainDomain = raw.TrimEnd('/');
+            // CMS Quản lý người dùng lọc theo SiteId → user đăng ký phải có SiteId
+            _siteId = appSettings?.Value?.SiteId ?? 1;
         }
 
         private async Task<string> ConsentVersionAsync()
@@ -80,6 +83,7 @@ namespace TechExchangeApp.Controllers
                     Created = DateTime.Now,
                     IsActivated = true,
                     Domain = _domainName,
+                    SiteId = _siteId,
                     // PhoneNumber maps to Mobile column automatically
                     PhoneNumber = model.PhoneNumber,
                     ConsentAt = DateTime.Now,
@@ -280,6 +284,7 @@ namespace TechExchangeApp.Controllers
                     Created = DateTime.Now,
                     IsActivated = true,
                     Domain = _domainName,
+                    SiteId = _siteId,
                     PhoneNumber = model.PhoneNumber,
                     ConsentAt = DateTime.Now,
                     ConsentVersion = await ConsentVersionAsync()
