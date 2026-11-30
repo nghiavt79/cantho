@@ -1,6 +1,6 @@
 # Cập nhật mekongx.vn 01/12/2026: thống kê truy cập ở chân trang, sửa SiteId khi đăng ký
 
-Gói `deploy-mekongx-2026-12-01.zip` (tại gốc worktree `online-visitor-count-c62035`). **Chưa lên máy chủ** (đã gửi gói 01/12).
+Gói `deploy-mekongx-2026-12-01.zip` (tại gốc worktree `online-visitor-count-c62035`). **Đã lên máy chủ** 01/12 (xem mục "Kiểm tra trên mekongx.vn").
 
 ## Thay đổi
 
@@ -26,9 +26,10 @@ Gói `deploy-mekongx-2026-12-01.zip` (tại gốc worktree `online-visitor-count
 - Chạy local 01/12: khối hiện đúng ở máy tính và điện thoại, tiếng Việt và tiếng Anh; số liệu Hôm nay 5 ≤ 7 ngày 22 ≤ 30 ngày 107 ≤ Tổng 241, tăng khi mở thêm trang.
 - Chưa thử đăng ký tài khoản mới trên local với bản sửa SiteId.
 
-## Kiểm tra sau khi lên mekongx.vn
+## Kiểm tra trên mekongx.vn (01/12 lúc 03:47, chỉ xem)
 
 - `/health` → `Healthy`.
-- Chân trang trang chủ và `/en` có khối thống kê; thứ tự số hợp lý.
-- Đăng ký thử 1 tài khoản → hiện ngay trong CMS > Quản lý người dùng.
-- `SELECT COUNT(*) FROM Users WHERE SiteId IS NULL AND Domain = 'mekongx.vn';` → 0.
+- Trang chủ: khối "THỐNG KÊ TRUY CẬP" hiện đủ 5 ô: Đang online 2, Hôm nay 652, 7 ngày qua 9.655, 30 ngày qua 26.473, Tổng 30.923 (thứ tự hợp lý).
+- `/en`: khối "VISITOR STATISTICS", nhãn tiếng Anh, số dạng 9,656.
+- Lưu ý: "Hôm nay" đã 652 lượt lúc 03:47 sáng, khả năng có bot không khai báo trong User-Agent. Theo dõi thêm; nếu cần thì lọc bot kỹ hơn trong `SiteVisitCounter.ShouldCount`.
+- Chưa kiểm tra: đăng ký thử 1 tài khoản → hiện ngay trong CMS > Quản lý người dùng; `SELECT COUNT(*) FROM Users WHERE SiteId IS NULL AND Domain = 'mekongx.vn';` → 0.
