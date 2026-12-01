@@ -47,8 +47,7 @@
 
 | Thời gian | Việc |
 |---|---|
-| 02–05/12 | Sửa code P1, chạy script làm sạch dữ liệu trên local; gửi khách danh sách cần xác nhận (L02, L07, L14, L15) |
-| 05–07/12 | Đóng gói deploy chỉ file thay đổi, đưa lên mekongx; nghiệm thu theo cột "Cách nghiệm thu", điền kết quả vào Excel |
+| 02–07/12 | Sửa code P1, đóng gói deploy chỉ file thay đổi, đưa lên mekongx, chạy script làm sạch dữ liệu; gửi khách danh sách cần xác nhận (L02, L07, L14, L15); nghiệm thu theo cột "Cách nghiệm thu", điền kết quả vào Excel |
 | 08/12 | Gửi bảng trả lời H/PL |
 | Sau ra mắt (trong tháng 12) | Các mục P2, P3 |
 
