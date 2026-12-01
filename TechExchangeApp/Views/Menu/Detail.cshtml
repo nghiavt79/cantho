@@ -1,4 +1,7 @@
 @model TechExchangeApp.ViewModel.MenuDetailViewModel
+@{
+    ViewData["Title"] = Model.Title; // K03: tên tab trình duyệt
+}
 
 @section Styles {
     <link rel="stylesheet" href="~/css/menu-detail.css" asp-append-version="true" />

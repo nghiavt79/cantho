@@ -1,5 +1,6 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @inject TechExchangeApp.Services.SiteVisitCounter VisitCounter
+@inject TechExchangeApp.Interfaces.ISystemParameterService SysParams
 @{
     var visitStats = await VisitCounter.GetStatsAsync(Context);
     var numVi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
@@ -20,6 +21,15 @@
     var traceabilityUrl = isEn ? "/en/services/traceability-29" : "/dich-vu-tu-van/truy-xuat-nguon-goc-29";
     var expertsUrl = isEn ? "/en/experts" : "/chuyen-gia";
     var contactUrl = isEn ? "/en/contact" : "/lien-he";
+    // L04, L22 (phản hồi 01/12/2026): thông tin chủ quản + liên kết quy định, chính sách dữ liệu cá nhân
+    var chuQuan = (await SysParams.GetAsync("FOOTER_CO_QUAN_CHU_QUAN"))?.Trim();
+    var donViQuanLy = (await SysParams.GetAsync("FOOTER_DON_VI_QUAN_LY"))?.Trim();
+    var nguoiChiuTrachNhiem = (await SysParams.GetAsync("FOOTER_NGUOI_CHIU_TRACH_NHIEM"))?.Trim();
+    var giayPhep = (await SysParams.GetAsync("FOOTER_GIAY_PHEP"))?.Trim();
+    var privacyUrl = (await SysParams.GetAsync("PRIVACY_POLICY_URL"))?.Trim();
+    if (string.IsNullOrEmpty(privacyUrl) || !privacyUrl.StartsWith("/") || privacyUrl.StartsWith("//")) privacyUrl = null;
+    else if (isEn && privacyUrl.StartsWith("/trang/")) privacyUrl = "/en/page/" + privacyUrl.Substring("/trang/".Length);
+    var regulationsUrl = isEn ? "/en/page/general-regulations-4" : "/quy-dinh-chung-4";
 }
 
 <footer class="site-footer-v2">
@@ -104,6 +114,33 @@
                 </div>
             </div>
         }
+
+        <div class="site-footer-v2__legal">
+            @if (!string.IsNullOrEmpty(chuQuan))
+            {
+                <p>@(isEn ? "Governing agency" : "Cơ quan chủ quản"): <strong>@chuQuan</strong></p>
+            }
+            @if (!string.IsNullOrEmpty(donViQuanLy))
+            {
+                <p>@(isEn ? "Managed and operated by" : "Đơn vị quản lý, vận hành"): <strong>@donViQuanLy</strong></p>
+            }
+            @if (!string.IsNullOrEmpty(nguoiChiuTrachNhiem))
+            {
+                <p>@(isEn ? "Responsible for content" : "Chịu trách nhiệm nội dung"): <strong>@nguoiChiuTrachNhiem</strong></p>
+            }
+            @if (!string.IsNullOrEmpty(giayPhep))
+            {
+                <p>@giayPhep</p>
+            }
+            <p class="site-footer-v2__legal-links">
+                <a href="@regulationsUrl">@(isEn ? "General regulations" : "Quy định chung")</a>
+                @if (privacyUrl != null)
+                {
+                    <span aria-hidden="true">·</span>
+                    <a href="@privacyUrl">@(isEn ? "Personal data protection policy" : "Chính sách bảo vệ dữ liệu cá nhân")</a>
+                }
+            </p>
+        </div>
 
         <div class="site-footer-v2__bottom">
             <span>© @DateTime.Now.Year @shortName. All rights reserved.</span>

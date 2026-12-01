@@ -57,6 +57,8 @@
                             </div>
                         </div>
 
+                        <partial name="_RegisterCaptcha" model="@("CaptchaAnswer")" />
+                        <span asp-validation-for="CaptchaAnswer" class="text-danger small"></span>
                         <partial name="_ConsentCheckbox" model="@("AgreeTerms")" />
                         <span asp-validation-for="AgreeTerms" class="text-danger small"></span>
 

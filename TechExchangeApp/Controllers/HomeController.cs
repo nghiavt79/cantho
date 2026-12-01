@@ -132,32 +132,42 @@ namespace TechExchangeApp.Controllers
             };
         }
 
+        // L04 (phản hồi 01/12/2026): /Home/Privacy trước báo 404 → chuyển tới trang chính sách cấu hình ở PRIVACY_POLICY_URL
+        public async Task<IActionResult> Privacy([FromServices] ISystemParameterService sysParams)
+        {
+            var url = (await sysParams.GetAsync("PRIVACY_POLICY_URL"))?.Trim();
+            if (string.IsNullOrEmpty(url) || !url.StartsWith("/") || url.StartsWith("//"))
+                return NotFound();
+            return Redirect(url);
+        }
+
         private async Task<List<HomeStatVm>> BuildStatsAsync(int langId, bool isEn)
         {
+            // L08 (phản hồi 01/12/2026): chỉ hiện số đếm thật, khớp với các trang danh sách (không dùng số sàn).
             var experts = await _context.NhaTuVans.AsNoTracking().CountAsync(x => x.LanguageId == langId && x.StatusId == 3);
-            var technologies = await _context.SanPhamCNTBs.AsNoTracking().CountAsync(x => x.LanguageId == langId && x.StatusId == 3);
-            var partners = await _context.NhaCungUngs.AsNoTracking().CountAsync(x => x.LanguageId == langId);
-            var labs = await _context.Categories.AsNoTracking().CountAsync(x => x.LanguageId == langId);
+            var technologies = await _context.SanPhamCNTBs.AsNoTracking().CountAsync(x => x.LanguageId == langId && x.StatusId == 3 && x.ProductType != 4);
+            var ocop = await _context.SanPhamCNTBs.AsNoTracking().CountAsync(x => x.LanguageId == langId && x.StatusId == 3 && x.ProductType == 4);
+            var partners = await _context.NhaCungUngs.AsNoTracking().CountAsync(x => x.LanguageId == langId && x.IsActivated == true);
             var floors = ReadHeroStatsFloors();
 
             if (isEn)
             {
                 return new List<HomeStatVm>
                 {
-                    new() { Icon = "bi-people", Value = FormatCount(Math.Max(experts, floors.ExpertsFloor)), Label = "Scientists & experts" },
-                    new() { Icon = "bi-building-gear", Value = FormatCount(Math.Max(labs, floors.LabsFloor)), Label = "Facilities & laboratories" },
-                    new() { Icon = "bi-person-workspace", Value = FormatCount(Math.Max(experts, floors.ExpertsFloor)), Label = "Consulting experts" },
-                    new() { Icon = "bi-diagram-3", Value = FormatCount(Math.Max(partners, floors.PartnersFloor)), Label = "Business partners" },
+                    new() { Icon = "bi-cpu", Value = technologies.ToString(), Label = "Technologies, equipment & IP" },
+                    new() { Icon = "bi-award", Value = ocop.ToString(), Label = "OCOP products" },
+                    new() { Icon = "bi-person-workspace", Value = experts.ToString(), Label = "Consulting experts" },
+                    new() { Icon = "bi-diagram-3", Value = partners.ToString(), Label = "Suppliers" },
                     new() { Icon = "bi-bank", Value = floors.YearsLabel, Label = "Years of operation & development" }
                 };
             }
 
             return new List<HomeStatVm>
             {
-                new() { Icon = "bi-people", Value = FormatCount(Math.Max(experts, floors.ExpertsFloor)), Label = "Nhà khoa học & chuyên gia" },
-                new() { Icon = "bi-building-gear", Value = FormatCount(Math.Max(labs, floors.LabsFloor)), Label = "Cơ sở & phòng thí nghiệm" },
-                new() { Icon = "bi-person-workspace", Value = FormatCount(Math.Max(experts, floors.ExpertsFloor)), Label = "Chuyên gia tư vấn" },
-                new() { Icon = "bi-diagram-3", Value = FormatCount(Math.Max(partners, floors.PartnersFloor)), Label = "Đối tác doanh nghiệp" },
+                new() { Icon = "bi-cpu", Value = technologies.ToString(), Label = "Công nghệ, thiết bị, tài sản trí tuệ" },
+                new() { Icon = "bi-award", Value = ocop.ToString(), Label = "Sản phẩm OCOP" },
+                new() { Icon = "bi-person-workspace", Value = experts.ToString(), Label = "Chuyên gia tư vấn" },
+                new() { Icon = "bi-diagram-3", Value = partners.ToString(), Label = "Nhà cung ứng" },
                 new() { Icon = "bi-bank", Value = floors.YearsLabel, Label = "Năm hoạt động & phát triển" }
             };
         }

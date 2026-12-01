@@ -6658,6 +6658,11 @@ header {
     letter-spacing: 1px;
 }
 
+/* Chưa có đánh giá: sao xám (L16) */
+.tech-stars--empty {
+    color: #c4c9d0;
+}
+
 .tech-info-grid {
     display: grid;
     gap: 10px;

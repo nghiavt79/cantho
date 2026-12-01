@@ -88,6 +88,17 @@ namespace TechExchangeApp.Controllers
                 return View("Index", vm);
             }
 
+            // ===== ĐỒNG Ý XỬ LÝ DỮ LIỆU CÁ NHÂN (L06) =====
+            if (!vm.AgreeTerms)
+            {
+                vm.CaptchaQuestion = GenerateCaptcha();
+                ModelState.AddModelError("AgreeTerms", isEn
+                    ? "Please accept the personal data terms"
+                    : "Vui lòng đồng ý điều khoản xử lý dữ liệu cá nhân");
+                LoadMenuDescription(vm);
+                return View("Index", vm);
+            }
+
             // Xoá session answer sau khi dùng (one-time use)
             HttpContext.Session.Remove(CaptchaSessionKey);
 
@@ -184,7 +195,7 @@ namespace TechExchangeApp.Controllers
             {
                 if (string.IsNullOrWhiteSpace(dto.ViolationType) || string.IsNullOrWhiteSpace(dto.ReportContent))
                 {
-                    return Json(new { success = false, message = "Vui long nhap day du loai vi pham va noi dung bao cao." });
+                    return Json(new { success = false, message = "Vui lòng nhập đầy đủ loại vi phạm và nội dung báo cáo." });
                 }
 
                 var userId = HttpContext.Session.GetInt32("UserId");
@@ -192,7 +203,7 @@ namespace TechExchangeApp.Controllers
                     (string.IsNullOrWhiteSpace(dto.FullName) ||
                      (string.IsNullOrWhiteSpace(dto.Email) && string.IsNullOrWhiteSpace(dto.Phone))))
                 {
-                    return Json(new { success = false, message = "Vui long nhap ho ten va email hoac so dien thoai." });
+                    return Json(new { success = false, message = "Vui lòng nhập họ tên và email hoặc số điện thoại." });
                 }
 
                 var settingTime = _config.GetValue<int>("SettingTimeUpdatePageView");
@@ -202,7 +213,7 @@ namespace TechExchangeApp.Controllers
                 if (lastPost != null && DateTime.TryParse(lastPost, out var postedAt) &&
                     (DateTime.Now - postedAt).TotalSeconds < settingTime)
                 {
-                    return Json(new { success = false, message = $"Thao tac qua nhanh. Vui long doi {settingTime} giay truoc khi gui tiep." });
+                    return Json(new { success = false, message = $"Thao tác quá nhanh. Vui lòng đợi {settingTime} giây trước khi gửi tiếp." });
                 }
 
                 var content = new System.Text.StringBuilder();
@@ -242,12 +253,12 @@ namespace TechExchangeApp.Controllers
 
                 HttpContext.Session.SetString("PostedViolationReport", DateTime.Now.ToString("O"));
 
-                return Json(new { success = true, message = "Gui bao cao vi pham thanh cong. Cam on ban da dong gop!" });
+                return Json(new { success = true, message = "Gửi báo cáo vi phạm thành công. Cảm ơn bạn đã đóng góp!" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Cannot save violation report.");
-                return Json(new { success = false, message = "Co loi he thong xay ra. Vui long thu lai sau." });
+                return Json(new { success = false, message = "Có lỗi hệ thống xảy ra. Vui lòng thử lại sau." });
             }
         }
     }

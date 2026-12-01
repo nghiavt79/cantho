@@ -75,7 +75,7 @@
                 <span class="tech-badge"><i class="fa fa-microchip"></i>@categoryText</span>
                 <h2 class="tech-name">@p.Name</h2>
                 <div class="tech-meta" id="headerMetaLine" data-entity-type="SanPhamCNTB" data-entity-id="@p.ID">
-                    <span><span class="tech-stars">★★★★★</span> <strong id="headerRatingAvg">@ratingText</strong> (<span id="headerRatingCount">@Model.RatingCount</span> @Html.Text("product.detail.reviews"))</span>
+                    <span>@{ var starsOn = Model.RatingCount > 0 ? (int)Math.Clamp(Math.Round((double)rating), 0, 5) : 0; }<span id="headerRatingStars" class="tech-stars@(starsOn == 0 ? " tech-stars--empty" : "")">@(new string('★', starsOn) + new string('☆', 5 - starsOn))</span> <strong id="headerRatingAvg">@ratingText</strong> (<span id="headerRatingCount">@Model.RatingCount</span> @Html.Text("product.detail.reviews"))</span>
                     <span><i class="fa fa-eye"></i> <span id="headerViewCount">@((p.Viewed ?? 0).ToString("N0"))</span> @Html.Text("product.detail.views")</span>
                 </div>
 

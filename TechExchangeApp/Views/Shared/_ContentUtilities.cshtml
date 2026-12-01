@@ -8,12 +8,14 @@
     var shareTitle = string.IsNullOrWhiteSpace(Model.ShareTitle) ? Model.TargetTitle : Model.ShareTitle;
     var encodedUrl = Uri.EscapeDataString(shareUrl);
     var encodedTitle = Uri.EscapeDataString(shareTitle ?? "");
+    var isEn = TechExchangeApp.Helpers.LangHelper.IsEnglish(Context);
+    string T(string vi, string en) => isEn ? en : vi;
 }
 
-<div class="content-utilities" aria-label="Tien ich noi dung">
+<div class="content-utilities" aria-label="@T("Tiện ích nội dung", "Content tools")">
     @if (Model.ShowReport || Model.ShowShare || Model.ShowPrint)
     {
-        <div class="content-utility-share" aria-label="Tien ich bai viet">
+        <div class="content-utility-share" aria-label="@T("Tiện ích bài viết", "Article tools")">
             @if (Model.ShowReport)
             {
                 <button type="button"
@@ -23,9 +25,9 @@
                         data-target-id="@Model.TargetId"
                         data-target-title="@Model.TargetTitle"
                         data-target-url="@reportUrl"
-                        title="Bao cao vi pham">
+                        title="@T("Báo cáo vi phạm", "Report a violation")">
                     <i class="fa fa-flag" aria-hidden="true"></i>
-                    <span class="sr-only">Bao cao vi pham</span>
+                    <span class="sr-only">@T("Báo cáo vi phạm", "Report a violation")</span>
                 </button>
             }
 
@@ -35,7 +37,7 @@
                    href="https://www.facebook.com/sharer/sharer.php?u=@encodedUrl"
                    target="_blank"
                    rel="noopener noreferrer"
-                   title="Chia se Facebook">
+                   title="@T("Chia sẻ Facebook", "Share on Facebook")">
                     <i class="fa-brands fa-facebook-f" aria-hidden="true"></i>
                     <span class="sr-only">Facebook</span>
                 </a>
@@ -43,7 +45,7 @@
                    href="https://zalo.me/share?u=@encodedUrl"
                    target="_blank"
                    rel="noopener noreferrer"
-                   title="Chia se Zalo">
+                   title="@T("Chia sẻ Zalo", "Share on Zalo")">
                     <span aria-hidden="true">Zalo</span>
                     <span class="sr-only">Zalo</span>
                 </a>
@@ -51,7 +53,7 @@
                    href="https://www.linkedin.com/sharing/share-offsite/?url=@encodedUrl"
                    target="_blank"
                    rel="noopener noreferrer"
-                   title="Chia se LinkedIn">
+                   title="@T("Chia sẻ LinkedIn", "Share on LinkedIn")">
                     <i class="fa-brands fa-linkedin-in" aria-hidden="true"></i>
                     <span class="sr-only">LinkedIn</span>
                 </a>
@@ -59,7 +61,7 @@
                    href="https://twitter.com/intent/tweet?url=@encodedUrl&text=@encodedTitle"
                    target="_blank"
                    rel="noopener noreferrer"
-                   title="Chia se X">
+                   title="@T("Chia sẻ X", "Share on X")">
                     <i class="fa-brands fa-x-twitter" aria-hidden="true"></i>
                     <span class="sr-only">X</span>
                 </a>
@@ -69,9 +71,9 @@
             {
                 <button type="button"
                         class="content-utility content-utility-social content-utility-print js-content-print"
-                        title="In bai">
+                        title="@T("In bài", "Print")">
                     <i class="fa fa-print" aria-hidden="true"></i>
-                    <span class="sr-only">In bai</span>
+                    <span class="sr-only">@T("In bài", "Print")</span>
                 </button>
             }
         </div>

@@ -224,6 +224,17 @@
                                 }
                             </div>
 
+                            <div class="ct-form-group">
+                                <partial name="_ConsentCheckbox" model="@("contactAgreeTerms")" />
+                                @if (ViewData.ModelState["AgreeTerms"]?.Errors.Count > 0)
+                                {
+                                    <span class="ct-error-msg">
+                                        <i class="bi bi-exclamation-circle me-1"></i>
+                                        @ViewData.ModelState["AgreeTerms"]!.Errors[0].ErrorMessage
+                                    </span>
+                                }
+                            </div>
+
                             <button id="btnSend" type="submit" class="ct-btn-submit">
                                 <span id="ctBtnText">
                                     <i class="bi bi-send me-1"></i>@Html.Text("contact.form.submit")

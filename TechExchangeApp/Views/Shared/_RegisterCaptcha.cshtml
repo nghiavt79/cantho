@@ -1,0 +1,45 @@
+@model string
+@{
+    // Câu kiểm tra người thật khi đăng ký (L05). Model = id ô nhập. Câu hỏi lấy từ /Account/RegisterCaptcha.
+    var isEn = TechExchangeApp.Helpers.LangHelper.IsEnglish(Context);
+}
+<div class="mt-2 js-register-captcha">
+    <label class="form-label small mb-1" for="@Model">@(isEn ? "Verification" : "Câu kiểm tra") <span class="text-danger">*</span></label>
+    <div class="d-flex align-items-center gap-2">
+        <span class="fw-bold text-nowrap js-register-captcha-q" style="min-width:70px">...</span>
+        <input type="number" inputmode="numeric" class="form-control" id="@Model" name="CaptchaAnswer"
+               placeholder="@(isEn ? "Result" : "Kết quả")" autocomplete="off" required />
+        <button type="button" class="btn btn-outline-secondary btn-sm js-register-captcha-reload" title="@(isEn ? "New question" : "Đổi câu khác")" aria-label="@(isEn ? "New question" : "Đổi câu khác")">
+            <i class="bi bi-arrow-clockwise"></i>
+        </button>
+    </div>
+</div>
+<script>
+    (function () {
+        if (window.reloadRegisterCaptcha) return;
+        window.reloadRegisterCaptcha = function () {
+            fetch('/Account/RegisterCaptcha', { credentials: 'same-origin', cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    document.querySelectorAll('.js-register-captcha').forEach(function (box) {
+                        box.querySelector('.js-register-captcha-q').textContent = d.question + ' = ?';
+                        box.querySelector('input').value = '';
+                    });
+                });
+        };
+        document.addEventListener('click', function (e) {
+            if (e.target.closest('.js-register-captcha-reload')) window.reloadRegisterCaptcha();
+        });
+        // Hộp đăng ký nhanh (modal) chỉ lấy câu hỏi khi mở; trang đăng ký lấy ngay khi tải.
+        document.addEventListener('shown.bs.modal', function (e) {
+            if (e.target.querySelector('.js-register-captcha')) window.reloadRegisterCaptcha();
+        });
+        var init = function () {
+            var onPage = Array.prototype.some.call(document.querySelectorAll('.js-register-captcha'),
+                function (b) { return !b.closest('.modal'); });
+            if (onPage) window.reloadRegisterCaptcha();
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    })();
+</script>

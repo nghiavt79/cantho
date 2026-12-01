@@ -1,4 +1,7 @@
 @model TechExchangeApp.ViewModel.TimKiemDoiTacIndexVm
+@{
+    ViewData["Title"] = TechExchangeApp.Helpers.LangHelper.IsEnglish(Context) ? "Find partners" : "Tìm đối tác"; // K03
+}
 
 <div class="columns-container">
     <div class="container" id="columns">

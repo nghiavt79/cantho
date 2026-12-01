@@ -182,6 +182,8 @@ async function handleRegisterSubmit(event) {
         console.error('Register error:', error);
         displayErrors('registerErrors', [authMsg('networkError')]);
     } finally {
+        // Câu kiểm tra dùng một lần: gửi xong (không thành công) thì lấy câu mới (L05)
+        if (window.reloadRegisterCaptcha) window.reloadRegisterCaptcha();
         // Hide loading state
         submitBtn.classList.remove('loading');
         submitBtn.disabled = false;

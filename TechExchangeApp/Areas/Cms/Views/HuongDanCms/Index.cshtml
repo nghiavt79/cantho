@@ -651,7 +651,16 @@
                             <ul>
                                 <li>Bật bằng tham số CMS_MFA_ENABLED = 1 — chỉ bật sau khi email hệ thống đã gửi được thư thật.</li>
                                 <li>Mã có hiệu lực 5 phút, sai quá 5 lần phải lấy mã mới; hết phiên làm việc phải xác thực lại.</li>
-                                <li>Các tham số liên quan khác: PRIVACY_POLICY_URL (trang chính sách dữ liệu cá nhân ở ô đồng ý khi đăng ký), VIDEO_CALL_BASE_URL (máy chủ họp cho nút Gọi video).</li>
+                                <li>Các tham số liên quan khác: PRIVACY_POLICY_URL (trang chính sách dữ liệu cá nhân ở ô đồng ý khi đăng ký, form liên hệ và chân trang), VIDEO_CALL_BASE_URL (máy chủ họp cho nút Gọi video).</li>
+                            </ul>
+                        </article>
+                        <article>
+                            <h4>Chính sách dữ liệu cá nhân và thông tin chủ quản ở chân trang</h4>
+                            <p>Chân trang mọi trang hiện thông tin chủ quản và liên kết "Quy định chung", "Chính sách bảo vệ dữ liệu cá nhân".</p>
+                            <ul>
+                                <li>Nội dung chính sách sửa ở Menu → mục "Chính sách bảo vệ dữ liệu cá nhân" (thuộc nhóm Giới thiệu). Đường dẫn trang đặt ở tham số PRIVACY_POLICY_URL.</li>
+                                <li>Thông tin chủ quản sửa ở Tham số hệ thống, nhóm GIAO DIEN: FOOTER_CO_QUAN_CHU_QUAN (cơ quan chủ quản), FOOTER_DON_VI_QUAN_LY (đơn vị quản lý, vận hành), FOOTER_NGUOI_CHIU_TRACH_NHIEM (người chịu trách nhiệm nội dung), FOOTER_GIAY_PHEP (giấy phép, nếu có). Để trống thì dòng đó không hiện.</li>
+                                <li>Form đăng ký và form liên hệ bắt buộc tích ô đồng ý xử lý dữ liệu cá nhân; form đăng ký có thêm câu kiểm tra (phép tính) để chặn đăng ký tự động.</li>
                             </ul>
                         </article>
                         <article>

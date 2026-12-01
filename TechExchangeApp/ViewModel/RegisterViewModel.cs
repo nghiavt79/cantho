@@ -29,5 +29,8 @@ namespace TechExchangeApp.ViewModel
         /// <summary>Đồng ý điều khoản xử lý dữ liệu cá nhân (HSMT 2.11) — bắt buộc.</summary>
         [Range(typeof(bool), "true", "true", ErrorMessage = "Vui lòng đồng ý điều khoản xử lý dữ liệu cá nhân / Please accept the personal data terms")]
         public bool AgreeTerms { get; set; }
+
+        /// <summary>Đáp án câu kiểm tra người thật (L05) — kiểm ở controller bằng RegisterCaptcha.</summary>
+        public string? CaptchaAnswer { get; set; }
     }
 }

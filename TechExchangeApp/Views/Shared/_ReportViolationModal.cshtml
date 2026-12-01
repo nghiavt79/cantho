@@ -16,6 +16,8 @@
             uPhone = u.Phone ?? "";
         }
     }
+    var isEn = TechExchangeApp.Helpers.LangHelper.IsEnglish(Context);
+    string T(string vi, string en) => isEn ? en : vi;
 }
 
 <div class="modal fade" id="violationReportModal" tabindex="-1" aria-labelledby="violationReportModalLabel" aria-hidden="true">
@@ -25,7 +27,7 @@
                 @Html.AntiForgeryToken()
                 <div class="modal-header">
                     <h5 class="modal-title text-danger" id="violationReportModalLabel">
-                        <i class="fa fa-exclamation-triangle"></i> Bao cao vi pham
+                        <i class="fa fa-exclamation-triangle"></i> @T("Báo cáo vi phạm", "Report a violation")
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -39,28 +41,28 @@
                     <div id="vr_alert" class="alert" style="display:none;"></div>
 
                     <div class="form-group mb-3">
-                        <label class="fw-bold">Loai vi pham <span class="text-danger">*</span></label>
+                        <label class="fw-bold">@T("Loại vi phạm", "Violation type") <span class="text-danger">*</span></label>
                         <select class="form-control" name="ViolationType" required>
-                            <option value="">-- Chon loai vi pham --</option>
-                            <option value="Thong tin sai su that">Thong tin sai su that</option>
-                            <option value="Vi pham ban quyen / quyen so huu tri tue">Vi pham ban quyen / quyen so huu tri tue</option>
-                            <option value="Gia mao thuong hieu / gia mao to chuc">Gia mao thuong hieu / gia mao to chuc</option>
-                            <option value="Noi dung lua dao / gay nham lan">Noi dung lua dao / gay nham lan</option>
-                            <option value="Noi dung khong phu hop">Noi dung khong phu hop</option>
-                            <option value="Noi dung vi pham phap luat">Noi dung vi pham phap luat</option>
-                            <option value="Noi dung khac">Noi dung khac</option>
+                            <option value="">@T("-- Chọn loại vi phạm --", "-- Select violation type --")</option>
+                            <option value="Thông tin sai sự thật">@T("Thông tin sai sự thật", "False information")</option>
+                            <option value="Vi phạm bản quyền / quyền sở hữu trí tuệ">@T("Vi phạm bản quyền / quyền sở hữu trí tuệ", "Copyright / intellectual property infringement")</option>
+                            <option value="Giả mạo thương hiệu / giả mạo tổ chức">@T("Giả mạo thương hiệu / giả mạo tổ chức", "Brand or organization impersonation")</option>
+                            <option value="Nội dung lừa đảo / gây nhầm lẫn">@T("Nội dung lừa đảo / gây nhầm lẫn", "Fraudulent or misleading content")</option>
+                            <option value="Nội dung không phù hợp">@T("Nội dung không phù hợp", "Inappropriate content")</option>
+                            <option value="Nội dung vi phạm pháp luật">@T("Nội dung vi phạm pháp luật", "Illegal content")</option>
+                            <option value="Nội dung khác">@T("Nội dung khác", "Other")</option>
                         </select>
                     </div>
 
                     <div class="form-group mb-3">
-                        <label class="fw-bold">Noi dung bao cao <span class="text-danger">*</span></label>
+                        <label class="fw-bold">@T("Nội dung báo cáo", "Report details") <span class="text-danger">*</span></label>
                         <textarea class="form-control" name="ReportContent" rows="4" required maxlength="500"
-                                  placeholder="Vui long cung cap chi tiet ve vi pham..."></textarea>
+                                  placeholder="@T("Vui lòng cung cấp chi tiết về vi phạm...", "Please describe the violation...")"></textarea>
                     </div>
 
-                    <h6 class="mt-4 fw-bold border-bottom pb-2">Thong tin lien he</h6>
+                    <h6 class="mt-4 fw-bold border-bottom pb-2">@T("Thông tin liên hệ", "Contact information")</h6>
                     <div class="form-group mb-3">
-                        <label>Ho va ten <span class="text-danger">*</span></label>
+                        <label>@T("Họ và tên", "Full name") <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" name="FullName" id="vr_FullName" required value="@uName" @(userId.HasValue && !string.IsNullOrEmpty(uName) ? "readonly" : "") />
                     </div>
                     <div class="row">
@@ -69,15 +71,15 @@
                             <input type="email" class="form-control" name="Email" id="vr_Email" value="@uEmail" @(userId.HasValue && !string.IsNullOrEmpty(uEmail) ? "readonly" : "") />
                         </div>
                         <div class="col-md-6 form-group mb-3">
-                            <label>So dien thoai</label>
+                            <label>@T("Số điện thoại", "Phone number")</label>
                             <input type="text" class="form-control" name="Phone" id="vr_Phone" value="@uPhone" @(userId.HasValue && !string.IsNullOrEmpty(uPhone) ? "readonly" : "") />
                         </div>
                     </div>
-                    <small class="text-muted">Vui long cung cap Email hoac So dien thoai de chung toi lien he khi can.</small>
+                    <small class="text-muted">@T("Vui lòng cung cấp email hoặc số điện thoại để chúng tôi liên hệ khi cần.", "Please provide an email or phone number so we can contact you if needed.")</small>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Dong</button>
-                    <button type="submit" class="btn btn-danger" id="btnSubmitViolationReport">Gui bao cao</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T("Đóng", "Close")</button>
+                    <button type="submit" class="btn btn-danger" id="btnSubmitViolationReport">@T("Gửi báo cáo", "Submit report")</button>
                 </div>
             </form>
         </div>
@@ -94,7 +96,7 @@
             if (loginEl) {
                 new bootstrap.Modal(loginEl).show();
             } else {
-                alert('Vui long dang nhap de gui bao cao vi pham.');
+                alert('@T("Vui lòng đăng nhập để gửi báo cáo vi phạm.", "Please log in to submit a violation report.")');
             }
             return;
         }
@@ -110,7 +112,7 @@
         $('#vr_Email').val($('#vr_Email').attr('value'));
         $('#vr_Phone').val($('#vr_Phone').attr('value'));
         $('#vr_alert').hide().removeClass('alert-success alert-danger');
-        $('#btnSubmitViolationReport').prop('disabled', false).text('Gui bao cao');
+        $('#btnSubmitViolationReport').prop('disabled', false).text('@T("Gửi báo cáo", "Submit report")');
 
         new bootstrap.Modal(document.getElementById('violationReportModal')).show();
     });
@@ -121,13 +123,13 @@
         var email = $('#vr_Email').val().trim();
         var phone = $('#vr_Phone').val().trim();
         if (!email && !phone) {
-            $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text('Vui long nhap Email hoac So dien thoai.');
+            $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text('@T("Vui lòng nhập email hoặc số điện thoại.", "Please enter an email or phone number.")');
             return;
         }
 
         var $form = $(this);
         var btn = $('#btnSubmitViolationReport');
-        btn.prop('disabled', true).text('Dang gui...');
+        btn.prop('disabled', true).text('@T("Đang gửi...", "Sending...")');
 
         $.ajax({
             url: '/Feedback/SubmitViolationReport',
@@ -140,16 +142,16 @@
                     setTimeout(function () {
                         bootstrap.Modal.getInstance(document.getElementById('violationReportModal')).hide();
                         $('#vr_alert').hide();
-                        btn.prop('disabled', false).text('Gui bao cao');
+                        btn.prop('disabled', false).text('@T("Gửi báo cáo", "Submit report")');
                     }, 2000);
                 } else {
                     $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text(res.message);
-                    btn.prop('disabled', false).text('Gui bao cao');
+                    btn.prop('disabled', false).text('@T("Gửi báo cáo", "Submit report")');
                 }
             },
             error: function () {
-                $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text('Co loi xay ra. Vui long thu lai sau.');
-                btn.prop('disabled', false).text('Gui bao cao');
+                $('#vr_alert').show().removeClass('alert-success').addClass('alert-danger').text('@T("Có lỗi xảy ra. Vui lòng thử lại sau.", "An error occurred. Please try again later.")');
+                btn.prop('disabled', false).text('@T("Gửi báo cáo", "Submit report")');
             }
         });
     });

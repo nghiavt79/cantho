@@ -16,5 +16,8 @@
 
         /// <summary>Đáp án user nhập — được validate server-side.</summary>
         public string? CaptchaAnswer  { get; set; }
+
+        /// <summary>Đồng ý xử lý dữ liệu cá nhân (L06, phản hồi 01/12/2026) — bắt buộc.</summary>
+        public bool AgreeTerms { get; set; }
     }
 }

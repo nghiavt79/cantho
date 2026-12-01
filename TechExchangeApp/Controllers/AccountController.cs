@@ -46,6 +46,18 @@ namespace TechExchangeApp.Controllers
             return string.IsNullOrWhiteSpace(v) ? "1" : (v.Length > 20 ? v[..20] : v);
         }
 
+        // GET: /Account/RegisterCaptcha — câu kiểm tra người thật cho form đăng ký (L05)
+        [HttpGet]
+        public IActionResult RegisterCaptcha()
+        {
+            Response.Headers["Cache-Control"] = "no-store";
+            return Json(new { question = TechExchangeApp.Helpers.RegisterCaptcha.NewQuestion(HttpContext) });
+        }
+
+        private string CaptchaWrongMessage() => LangHelper.IsEnglish(HttpContext)
+            ? "Incorrect verification answer, please try again"
+            : "Kết quả câu kiểm tra chưa đúng, vui lòng thử lại";
+
         // GET: /Account/Register
         [HttpGet]
         public IActionResult Register()
@@ -59,6 +71,10 @@ namespace TechExchangeApp.Controllers
         [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")] // pentest 10/2026
         public async Task<IActionResult> Register(RegisterViewModel model, [FromServices] TechExchangeApp.Data.AppDbContext context)
         {
+            // Câu kiểm tra người thật (L05)
+            if (!TechExchangeApp.Helpers.RegisterCaptcha.Check(HttpContext, model.CaptchaAnswer))
+                ModelState.AddModelError("CaptchaAnswer", CaptchaWrongMessage());
+
             if (ModelState.IsValid)
             {
                 // Manual check because Normalized columns are ignored
@@ -251,6 +267,10 @@ namespace TechExchangeApp.Controllers
         [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")] // pentest 10/2026
         public async Task<IActionResult> RegisterAjax(RegisterViewModel model, [FromServices] TechExchangeApp.Data.AppDbContext context)
         {
+            // Câu kiểm tra người thật (L05)
+            if (!TechExchangeApp.Helpers.RegisterCaptcha.Check(HttpContext, model.CaptchaAnswer))
+                ModelState.AddModelError("CaptchaAnswer", CaptchaWrongMessage());
+
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values

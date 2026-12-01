@@ -2563,6 +2563,19 @@ body.is-chat-open .action-dock-vr-shortcut {
     }
 }
 
+/* Thông tin chủ quản, liên kết quy định (L04, L22) */
+.site-footer-v2__legal {
+    margin-top: 24px;
+    color: #b7d5e9;
+    font-size: 13px;
+    line-height: 1.6;
+}
+.site-footer-v2__legal p { margin: 0 0 2px; }
+.site-footer-v2__legal strong { color: #fff; font-weight: 600; }
+.site-footer-v2__legal-links { margin-top: 6px !important; display: flex; flex-wrap: wrap; align-items: center; }
+.site-footer-v2__legal-links a { display: inline; margin: 0; color: #fff; text-decoration: underline; }
+.site-footer-v2__legal-links span { margin: 0 8px; }
+
 .site-footer-v2__bottom {
     display: flex;
     justify-content: space-between;
