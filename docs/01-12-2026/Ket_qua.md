@@ -18,6 +18,7 @@ Gói: `D:\2026\CanTho\deploy-mekongx-2026-12-02.zip` – **chưa chép lên máy
 | L22 | Chân trang hiện cơ quan chủ quản, đơn vị quản lý, người chịu trách nhiệm, giấy phép (sửa trong CMS > Tham số, nhóm GIAO DIEN) | Đạt (2 dòng đầu đã điền sẵn, 2 dòng sau chờ thông tin) |
 | L17 | Bảng giá nhiều gói (vd MISA eShop): trên điện thoại mỗi gói thành một thẻ (tên gói, mô tả, giá); máy tính giữ dạng bảng | Đạt (giả lập màn hình 375px) |
 | L18 | Trang tin, diễn đàn ghi ngày theo ngày/tháng/năm (trước là tháng/ngày/năm) | Đạt: /tin-su-kien ghi 18/07/2026 |
+| L10 | Biểu tượng "Đã kết nối EMC" do script EMC tự hiển thị theo mã site 271 (EMC nhận dữ liệu, trả 204; từ phía sàn không xác minh được 271 là mã đăng ký của mekongx). Chuyển mã thành tham số `EMC_SITE_ID` (mặc định 271); để trống thì không nạp EMC, không hiện biểu tượng | Đạt: có mã → nạp EMC như cũ; để trống → không nạp |
 | K03 | Tên tab cho Giới thiệu, Quy định chung, Tìm đối tác | Đạt |
 | L01, L02 | Phần 5 script: nhóm chắc chắn thử (VHT, vận hành thử, vht_*) ẩn ở lần chạy 2 (`ThucHien = 1`), có sao lưu; nhóm nghi ngờ chỉ liệt kê | Đã thử đường ẩn bằng dữ liệu giả rồi xóa. CSDL local không có dữ liệu VHT → phải chạy trên máy chủ |
 | L14 | Phần 6 script: OCOP đang xuất bản chưa có ảnh chuyển sang "Trả về" (cả bản tiếng Anh), có sao lưu; bổ sung ảnh xong thì xuất bản lại | Thử lần 2 trong giao dịch rồi hoàn tác: 8 sản phẩm + 8 bản tiếng Anh |
@@ -60,7 +61,7 @@ Trong gói: `app\TechExchangeApp.dll`, `app\wwwroot\css\home-redesign.css`, `app
 - Sau khi lên sàn: chuyển trạng thái trong bảng của khách sang "Chờ nghiệm thu"; push và gộp code vào master.
 
 **P1 chưa làm**
-- L10 – biểu tượng "Đã kết nối EMC": hỏi MobiFone/Trung tâm sàn đã đăng ký giám sát EMC chưa, rồi giữ hoặc gỡ (mã theo dõi nằm trong `_Layout.cshtml`).
+- L10 – đã làm phần code (tham số `EMC_SITE_ID`); còn chờ MobiFone/Trung tâm xác nhận mã 271 có đúng là mã đăng ký của mekongx.vn: đúng thì giữ, sai thì sửa mã hoặc để trống tham số.
 - Văn bản trả lời câu cần chốt phần đội web: H01, H02, H03, H06, H07, H08, H18 (hạn 08/12/2026). H05 mới có ghi chú trong bảng, chưa thành văn bản.
 
 **P2/P3 (sau ra mắt)**

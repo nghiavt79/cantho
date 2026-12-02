@@ -1,7 +1,7 @@
 /*
   CẬP NHẬT DỮ LIỆU MEKONGX.VN THEO PHẢN HỒI SAU ĐÀO TẠO 01/12/2026 – GỘP 1 SCRIPT
   Phần 1: L03 tìm kiếm không dấu            (luôn chạy, chạy lại được)
-  Phần 2: L04/L05/L22 trang chính sách, chân trang (luôn chạy, chạy lại được)
+  Phần 2: L04/L05/L22/L10 trang chính sách, chân trang, mã EMC (luôn chạy, chạy lại được)
   Phần 3: L21 đổi nhãn OCOP                  (luôn chạy, chạy lại được)
   Phần 4: L07/L14/L15 danh sách rà soát      (chỉ đọc)
   Phần 5: L01/L02 ẩn dữ liệu thử             (chỉ liệt kê khi ThucHien = 0; ẩn + sao lưu khi = 1)
@@ -191,9 +191,13 @@ IF NOT EXISTS (SELECT 1 FROM dbo.SYS_PARAMETERS WHERE Name = 'FOOTER_NGUOI_CHIU_
 IF NOT EXISTS (SELECT 1 FROM dbo.SYS_PARAMETERS WHERE Name = 'FOOTER_GIAY_PHEP')
     INSERT INTO dbo.SYS_PARAMETERS(Name, Val, Description, IsSystem, Activated, Domain, LanguageId, ParentId)
     VALUES ('FOOTER_GIAY_PHEP', N'', N'Số giấy phép/văn bản cho phép hoạt động (nếu có) ghi ở chân trang; để trống thì không hiện', 0, 1, 'GIAO DIEN', 1, 0);
+-- L10: mã site giám sát EMC (f-emc.ngsp.gov.vn); giữ 271 như hiện nay, để trống thì không nạp EMC và không hiện biểu tượng
+IF NOT EXISTS (SELECT 1 FROM dbo.SYS_PARAMETERS WHERE Name = 'EMC_SITE_ID')
+    INSERT INTO dbo.SYS_PARAMETERS(Name, Val, Description, IsSystem, Activated, Domain, LanguageId, ParentId)
+    VALUES ('EMC_SITE_ID', N'271', N'Mã site giám sát EMC (Trung tâm giám sát Chính phủ số) gắn ở mọi trang; để trống thì không gửi dữ liệu EMC và không hiện biểu tượng "Đã kết nối EMC"', 0, 1, 'GIAO DIEN', 1, 0);
 
 SELECT Name, Val FROM dbo.SYS_PARAMETERS
-WHERE Name IN ('PRIVACY_POLICY_URL','FOOTER_CO_QUAN_CHU_QUAN','FOOTER_DON_VI_QUAN_LY','FOOTER_NGUOI_CHIU_TRACH_NHIEM','FOOTER_GIAY_PHEP');
+WHERE Name IN ('PRIVACY_POLICY_URL','FOOTER_CO_QUAN_CHU_QUAN','FOOTER_DON_VI_QUAN_LY','FOOTER_NGUOI_CHIU_TRACH_NHIEM','FOOTER_GIAY_PHEP','EMC_SITE_ID');
 GO
 
 /* ======================================================================

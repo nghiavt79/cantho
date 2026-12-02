@@ -28,19 +28,29 @@
     @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
     <meta name="__RequestVerificationToken" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
 
+    @inject TechExchangeApp.Interfaces.ISystemParameterService LayoutSysParams
+    @{
+        // L10 (phản hồi 01/12/2026): mã site giám sát EMC lấy từ tham số EMC_SITE_ID.
+        // Chưa có tham số -> giữ mã cũ 271; tham số để trống -> không nạp EMC (không hiện biểu tượng "Đã kết nối EMC").
+        var emcParam = await LayoutSysParams.GetAsync("EMC_SITE_ID");
+        var emcSiteId = new string(((emcParam ?? "271").Trim()).Where(char.IsDigit).ToArray());
+    }
+    @if (emcSiteId.Length > 0)
+    {
     <script type="text/javascript">
         var _govaq = window._govaq || [];
         _govaq.push(['trackPageView']);
         _govaq.push(['enableLinkTracking']);
         (function () {
             _govaq.push(['setTrackerUrl', 'https://f-emc.ngsp.gov.vn/tracking']);
-            _govaq.push(['setSiteId', '271']);
+            _govaq.push(['setSiteId', '@emcSiteId']);
             var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
             g.type = 'text/javascript'; g.async = true; g.defer = true;
             g.src = 'https://f-emc.ngsp.gov.vn/embed/gov-tracking.min.js';
             s.parentNode.insertBefore(g, s);
         })();
     </script>
+    }
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
