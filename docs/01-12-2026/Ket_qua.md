@@ -5,6 +5,8 @@ Gói: `D:\2026\CanTho\deploy-mekongx-2026-12-02.zip` – **đã lên mekongx.vn 
 
 **Kiểm trên mekongx.vn (03/12/2026):** đạt L03, L04, L05, L06, L08, L13, L16, L17, L18, L21, L22, K03 (Google Sheet → "Chờ nghiệm thu"); L10 phần code đã lên, chờ xác nhận mã 271. **Chưa đạt lần kiểm đầu:** L01, L02, L14 – lần chạy 2 của script gộp không áp dụng; đã thay bằng script áp dụng thẳng `Scripts/an-du-lieu-thu-va-ocop-chua-anh.sql` (gói `deploy-mekongx-2026-12-03.zip`), chạy trên máy chủ 03/12/2026. **Kiểm lại:** L01 đạt (tìm "VHT" ra 0, tin VHT2-NC-01 báo 404), L14 đạt (/ocop không còn "NO IMAGE", trang chủ 12 OCOP), L02 đã ẩn 2 hồ sơ "Vận hành thử" (còn 82 nhà cung ứng) – nhóm nghi ngờ chờ Trung tâm xác nhận. K05 vẫn trả `Server: Microsoft-IIS/10.0` (bước `web.config` chưa làm).
 
+**L02, L10 (03/12/2026, gói `deploy-mekongx-2026-12-03b.zip`, script `Scripts/an-ncc-thu-va-go-emc.sql`):** ẩn thêm 4 nhà cung ứng thử 8956 "Công ty TNHH Huy Đức Lâm", 8958 "CÔNG TY TNHH DỊCH VỤ THƯƠNG MẠI ABC", 8959 "Công ty a ă â", 17930 "Nhà cung cấp bán 2" (kèm sản phẩm); sàn còn 78 nhà cung ứng, trang chủ khớp. Sàn chưa đăng ký EMC → để trống `EMC_SITE_ID`, trang không còn nạp EMC, biểu tượng đã gỡ. Đã kiểm trên mekongx.vn: đạt → Google Sheet L02, L10 "Chờ nghiệm thu".
+
 ## 1. Kết quả từng mục
 
 | Mã | Đã làm | Kiểm trên local |
