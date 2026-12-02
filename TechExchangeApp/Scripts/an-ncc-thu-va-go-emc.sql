@@ -1,7 +1,8 @@
 /*
   L02, L10 (phản hồi đào tạo 01/12/2026) – CHẠY LÀ ÁP DỤNG NGAY. Sao lưu CSDL trước khi chạy.
 
-  L02: ẩn 3 hồ sơ nhà cung ứng thử (địa chỉ, số điện thoại, email giả):
+  L02: ẩn 4 hồ sơ nhà cung ứng thử (địa chỉ, số điện thoại, email giả hoặc trùng địa chỉ Trung tâm):
+       8956 "Công ty TNHH Huy Đức Lâm" (địa chỉ 166 Nguyễn Văn Cừ, email cá nhân),
        8958 "CÔNG TY TNHH DỊCH VỤ THƯƠNG MẠI ABC" (ĐT 0456789123), 8959 "Công ty a ă â" (ĐT 821214),
        17930 "Nhà cung cấp bán 2" (Nguyen Van B, nguoiban02@gmail.com, địa chỉ "123")
        - tắt kích hoạt cả bản tiếng Anh (OriginalId), chuyển sản phẩm đang xuất bản của các đơn vị này sang Nháp,
@@ -20,7 +21,7 @@ PRINT N'CSDL đang chạy: ' + DB_NAME() + N' – lúc ' + CONVERT(NVARCHAR(20),
 
 DECLARE @NCU TABLE (Id INT PRIMARY KEY);
 INSERT INTO @NCU SELECT CungUngId FROM dbo.NhaCungUng
-WHERE CungUngId IN (8958, 8959, 17930) OR OriginalId IN (8958, 8959, 17930);
+WHERE CungUngId IN (8956, 8958, 8959, 17930) OR OriginalId IN (8956, 8958, 8959, 17930);
 
 DECLARE @SP TABLE (Id INT PRIMARY KEY);
 INSERT INTO @SP SELECT ID FROM dbo.SanPhamCNTB
