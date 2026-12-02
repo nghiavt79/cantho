@@ -7,21 +7,21 @@ Gói: `D:\2026\CanTho\deploy-mekongx-2026-12-02.zip` – **chưa chép lên máy
 
 | Mã | Đã làm | Kiểm trên local |
 |---|---|---|
-| L03 | Tắt phân biệt dấu chỉ mục toàn văn, điền cột không dấu (đ→d), trigger tự điền cho dữ liệu mới – `sql\1-sua-tim-kiem-khong-dau.sql` | Đạt: gao = gạo = 221; may say = máy sấy = 191; xu ly nuoc thai = xử lý nước thải = 169 (trước: 1/221, 10/185, 0/97) |
+| L03 | Tắt phân biệt dấu chỉ mục toàn văn, điền cột không dấu (đ→d), trigger tự điền cho dữ liệu mới – phần 1 script | Đạt: gao = gạo = 221; may say = máy sấy = 191; xu ly nuoc thai = xử lý nước thải = 169 (trước: 1/221, 10/185, 0/97) |
 | L08 | Trang chủ chỉ hiện số đếm thật: Công nghệ-thiết bị-TSTT, Sản phẩm OCOP, Chuyên gia tư vấn, Nhà cung ứng (bỏ số "sàn" và ô trùng) | Đạt: 4.314 / 20 / 11 / 76 trên local |
-| L04 | Trang "Chính sách bảo vệ dữ liệu cá nhân" (bản **dự thảo**) – `sql\2-them-chinh-sach-du-lieu-ca-nhan.sql`; /Home/Privacy chuyển tới trang này | Đạt: trang mở được, liên kết ở chân trang, form đăng ký, form liên hệ |
+| L04 | Trang "Chính sách bảo vệ dữ liệu cá nhân" (bản **dự thảo**) – phần 2 script; /Home/Privacy chuyển tới trang này | Đạt: trang mở được, liên kết ở chân trang, form đăng ký, form liên hệ |
 | L05 | Liên kết điều khoản ở ô đồng ý; thêm câu kiểm tra (phép tính) cho cả trang đăng ký và hộp đăng ký nhanh | Đạt: câu sai/thiếu bị chặn, câu đúng đi tiếp |
 | L06 | Form liên hệ thêm ô đồng ý xử lý dữ liệu, kiểm cả phía máy chủ | Đạt: không tích ô thì không gửi được |
 | L13 | Sinh tự động /robots.txt và /sitemap.xml | Đạt: sitemap 4.482 đường dẫn, mẫu thử trả 200 |
 | L16 | Sản phẩm 0 đánh giá hiện sao xám; chữ gợi ý và hộp báo cáo vi phạm có dấu (bản EN có tiếng Anh) | Đạt |
-| L21 | Đổi nhãn "Đã xác thực nguồn gốc" → "Thông tin truy xuất nguồn gốc"; bỏ lời hứa "ngày đóng gói" – `sql\3-sua-nhan-ocop-xac-thuc.sql` | Đạt |
+| L21 | Đổi nhãn "Đã xác thực nguồn gốc" → "Thông tin truy xuất nguồn gốc"; bỏ lời hứa "ngày đóng gói" – phần 3 script | Đạt |
 | L22 | Chân trang hiện cơ quan chủ quản, đơn vị quản lý, người chịu trách nhiệm, giấy phép (sửa trong CMS > Tham số, nhóm GIAO DIEN) | Đạt (2 dòng đầu đã điền sẵn, 2 dòng sau chờ thông tin) |
 | L17 | Bảng giá nhiều gói (vd MISA eShop): trên điện thoại mỗi gói thành một thẻ (tên gói, mô tả, giá); máy tính giữ dạng bảng | Đạt (giả lập màn hình 375px) |
 | L18 | Trang tin, diễn đàn ghi ngày theo ngày/tháng/năm (trước là tháng/ngày/năm) | Đạt: /tin-su-kien ghi 18/07/2026 |
 | K03 | Tên tab cho Giới thiệu, Quy định chung, Tìm đối tác | Đạt |
-| L01, L02 | `sql\4-an-du-lieu-thu-van-hanh.sql`: nhóm chắc chắn thử (VHT, vận hành thử, vht_*) ẩn khi đặt `@ThucHien = 1`, có sao lưu; nhóm nghi ngờ chỉ liệt kê | Đã thử đường ẩn bằng dữ liệu giả rồi xóa. CSDL local không có dữ liệu VHT → phải chạy trên máy chủ |
-| L14 | `sql\6-tra-ve-ocop-chua-co-anh.sql`: OCOP đang xuất bản chưa có ảnh chuyển sang "Trả về" (cả bản tiếng Anh), có sao lưu; bổ sung ảnh xong thì xuất bản lại | Thử trong giao dịch rồi hoàn tác: 8 sản phẩm + 8 bản tiếng Anh |
-| L07, L14, L15 | `sql\5-danh-sach-ra-soat-du-lieu.sql` xuất danh sách cho Trung tâm rà | Local: 34 NCC còn quận/huyện, 8 OCOP thiếu ảnh, 11 chuyên gia thiếu mục kinh nghiệm |
+| L01, L02 | Phần 5 script: nhóm chắc chắn thử (VHT, vận hành thử, vht_*) ẩn ở lần chạy 2 (`ThucHien = 1`), có sao lưu; nhóm nghi ngờ chỉ liệt kê | Đã thử đường ẩn bằng dữ liệu giả rồi xóa. CSDL local không có dữ liệu VHT → phải chạy trên máy chủ |
+| L14 | Phần 6 script: OCOP đang xuất bản chưa có ảnh chuyển sang "Trả về" (cả bản tiếng Anh), có sao lưu; bổ sung ảnh xong thì xuất bản lại | Thử lần 2 trong giao dịch rồi hoàn tác: 8 sản phẩm + 8 bản tiếng Anh |
+| L07, L14, L15 | Phần 4 script xuất danh sách cho Trung tâm rà | Local: 34 NCC còn quận/huyện, 8 OCOP thiếu ảnh, 11 chuyên gia thiếu mục kinh nghiệm |
 | K05 | Không sửa code (code đã tắt tiêu đề Server); phần IIS chỉnh trên máy chủ – bước 8 | — |
 | H05 | Chức năng có sẵn, bật trên máy chủ – bước 9 | — |
 
@@ -35,15 +35,15 @@ Bản Release trong gói đã chạy thử trên local: /health, tìm kiếm, tr
 
 ## 3. Gói cập nhật và các bước trên máy chủ
 
-Trong gói: `app\TechExchangeApp.dll`, `app\wwwroot\css\home-redesign.css`, `app\wwwroot\css\site.css`, `app\wwwroot\js\auth-modals.js`, `app\wwwroot\js\site.js`, 6 script `sql\1-…` đến `sql\6-…` đánh số theo thứ tự chạy, `HUONG_DAN.txt` (lệnh chi tiết, kiểm tra, quay lại bản cũ). Máy chủ phải đang chạy gói 01/12; không đổi `appsettings.json`.
+Trong gói: `app\TechExchangeApp.dll`, `app\wwwroot\css\home-redesign.css`, `app\wwwroot\css\site.css`, `app\wwwroot\js\auth-modals.js`, `app\wwwroot\js\site.js`, 1 script `sql\cap-nhat-phan-hoi-dao-tao.sql` (gộp 6 phần, chạy 2 lần), `HUONG_DAN.txt` (lệnh chi tiết, kiểm tra, quay lại bản cũ). Máy chủ phải đang chạy gói 01/12; không đổi `appsettings.json`.
 
 1. Sao lưu CSDL và 5 tệp sẽ thay.
 2. Dừng app pool.
-3. Chạy script 1, 2, 3 (đều có `-f 65001 -I`). Script 1 dựng lại chỉ mục chạy nền vài phút; chờ `PopulateStatus = 0`.
+3. Chạy script lần 1 (nguyên bản, `ThucHien = 0`, có `-f 65001 -I`): áp dụng phần 1–3, liệt kê phần 4–6 ra `ket-qua-lan-1.txt`; gửi danh sách phần 4 và nhóm B phần 5 cho Trung tâm.
 4. Chép đè 5 tệp.
 5. Chạy lại app pool.
-6. Script 4: chạy lần đầu (`@ThucHien = 0`) để xem danh sách; nhóm A đúng thì đặt `@ThucHien = 1` chạy lại. Nhóm B chờ Trung tâm xác nhận.
-7. Script 5 xuất `danh-sach-ra-soat.txt` gửi Trung tâm; sau đó script 6 (xem trước, đúng thì `@ThucHien = 1`) tạm ẩn OCOP chưa có ảnh.
+6. Chờ chỉ mục tìm kiếm dựng lại xong (`PopulateStatus = 0`).
+7. Chạy script lần 2: sửa dòng đầu file thành `SELECT CAST(1 AS BIT) AS ThucHien INTO #CauHinh;` → ẩn dữ liệu thử nhóm A (L01, L02) và trả về OCOP chưa có ảnh (L14), có sao lưu.
 8. (Tùy chọn, K05) Thêm vào `<system.webServer>` của `web.config` (sao lưu trước; IIS cũ báo 500 thì bỏ dòng `<security>`):
    ```xml
    <security><requestFiltering removeServerHeader="true" /></security>
@@ -55,7 +55,7 @@ Trong gói: `app\TechExchangeApp.dll`, `app\wwwroot\css\home-redesign.css`, `app
 ## 4. Việc còn lại của bên mình
 
 **Đưa lên sàn (P1, hạn 07/12/2026)**
-- Chép gói 02/12 lên mekongx, chạy script 1–3; script 4 ẩn dữ liệu thử (L01, L02); script 5 xuất danh sách gửi Trung tâm (nhóm nghi ngờ L02, L07, L14, L15); script 6 tạm ẩn OCOP chưa có ảnh (L14).
+- Chép gói 02/12 lên mekongx, chạy script 2 lần: lần 1 áp dụng phần 1–3 và xuất danh sách gửi Trung tâm (nhóm nghi ngờ L02, L07, L14, L15); lần 2 ẩn dữ liệu thử (L01, L02) và tạm ẩn OCOP chưa có ảnh (L14).
 - Ẩn phiên bản IIS (K05), bật xác thực hai lớp CMS (H05), khai báo Google Search Console (L13).
 - Sau khi lên sàn: chuyển trạng thái trong bảng của khách sang "Chờ nghiệm thu"; push và gộp code vào master.
 
