@@ -1,7 +1,9 @@
 # Kết quả sửa lỗi P1 theo phản hồi sau đào tạo (02/12/2026)
 
 Phạm vi: sửa code, chạy thử trên máy local (CSDL `TechExchangeNew` local), đóng gói cập nhật cho mekongx.vn.
-Gói: `D:\2026\CanTho\deploy-mekongx-2026-12-02.zip` – **chưa chép lên máy chủ.**
+Gói: `D:\2026\CanTho\deploy-mekongx-2026-12-02.zip` – **đã lên mekongx.vn ngày 03/12/2026.**
+
+**Kiểm trên mekongx.vn (03/12/2026):** đạt L03, L04, L05, L06, L08, L13, L16, L17, L18, L21, L22, K03 (Google Sheet → "Chờ nghiệm thu"); L10 phần code đã lên, chờ xác nhận mã 271. **Chưa đạt:** L01, L02, L14 – dữ liệu thử ("VHT2-NC-01", "Nhà cung ứng 01/02 – Vận hành thử") và 8 OCOP "NO IMAGE" vẫn hiện → script chưa chạy lần 2 (`ThucHien = 1`); K05 – máy chủ vẫn trả `Server: Microsoft-IIS/10.0` (bước 8 `web.config` chưa làm).
 
 ## 1. Kết quả từng mục
 
