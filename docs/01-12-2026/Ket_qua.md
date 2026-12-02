@@ -48,3 +48,20 @@ Trong gói: `app\TechExchangeApp.dll`, `app\wwwroot\css\home-redesign.css`, `app
    ```
 9. (Tùy chọn, H05) Thử gửi thư OTP được, rồi đặt `CMS_MFA_ENABLED = 1`.
 10. Nghiệm thu theo cột "Cách nghiệm thu" trong bảng của khách, điền kết quả.
+
+## 4. Việc còn lại của bên mình
+
+**Đưa lên sàn (P1, hạn 07/12/2026)**
+- Chép gói 02/12 lên mekongx, chạy script 1–3; script 4 ẩn dữ liệu thử (L01, L02); script 5 xuất danh sách gửi Trung tâm (nhóm nghi ngờ L02, L07, L14, L15).
+- Ẩn phiên bản IIS (K05), bật xác thực hai lớp CMS (H05), khai báo Google Search Console (L13).
+- Sau khi lên sàn: chuyển trạng thái trong bảng của khách sang "Chờ nghiệm thu"; push và gộp code vào master.
+
+**P1 chưa làm**
+- L10 – biểu tượng "Đã kết nối EMC": hỏi MobiFone/Trung tâm sàn đã đăng ký giám sát EMC chưa, rồi giữ hoặc gỡ (mã theo dõi nằm trong `_Layout.cshtml`).
+- Văn bản trả lời câu cần chốt phần đội web: H01, H02, H03, H06, H07, H08, H18 (hạn 08/12/2026). H05 mới có ghi chú trong bảng, chưa thành văn bản.
+
+**P2/P3 (sau ra mắt)**
+- Sửa code: L11 (tin tìm mua tự hết hạn – bảng đã có cột `HanTiepNhan`), L17 (bảng giá trên điện thoại), L18 (định dạng ngày), K01 (nén ảnh, tải khi cuộn tới), K02 (thẻ chia sẻ Zalo/Facebook), K04 (một H1), K05 phần siết CSP, H14 (trường hồ sơ công nghệ).
+- Khác: L12 (thử 10 câu Trợ lý AI); trả lời H04, H11, H16, H17, H19; L19, L20 làm cùng Trung tâm.
+
+**Không thuộc bên mình:** Trung tâm soạn FAQ (L09), quy chế (L23), sửa địa chỉ/ảnh/hồ sơ chuyên gia; pháp chế trả lời PL01–PL05.
