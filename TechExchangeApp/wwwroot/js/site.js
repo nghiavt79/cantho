@@ -41,3 +41,22 @@
 
 });
 
+
+// L17 (phản hồi 01/12/2026): bảng giá dạng HTML (vd nhiều gói) – gắn nhãn cột vào từng ô
+// để trên điện thoại CSS hiện mỗi dòng (mỗi gói) thành một thẻ giá.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.price-html table').forEach(function (table) {
+        var rows = table.querySelectorAll('tr');
+        if (rows.length < 2) return;
+        var head = rows[0];
+        var labels = Array.prototype.map.call(head.children, function (c) { return c.textContent.trim(); });
+        if (!labels.length) return;
+        table.classList.add('price-cards');
+        head.classList.add('price-cards__head');
+        for (var i = 1; i < rows.length; i++) {
+            Array.prototype.forEach.call(rows[i].children, function (cell, j) {
+                if (labels[j]) cell.setAttribute('data-label', labels[j]);
+            });
+        }
+    });
+});

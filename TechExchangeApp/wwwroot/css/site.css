@@ -7532,3 +7532,72 @@ header {
         flex-direction: column;
     }
 }
+/* L17 (phản hồi 01/12/2026): bảng giá nhiều gói – điện thoại hiện mỗi gói thành một thẻ */
+.price-html table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.price-html th,
+.price-html td {
+    padding: 6px 8px;
+    vertical-align: top;
+}
+
+@media (max-width: 576px) {
+    .price-cards,
+    .price-cards tbody,
+    .price-cards tr,
+    .price-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    .price-cards {
+        border: 0 !important;
+    }
+
+    .price-cards .price-cards__head {
+        display: none;
+    }
+
+    .price-cards tr {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        background: #fff;
+    }
+
+    .price-cards td {
+        border: 0 !important;
+        padding: 3px 0;
+        font-weight: 400;
+        font-size: 14px;
+    }
+
+    .price-cards td::before {
+        content: attr(data-label);
+        display: block;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    /* Ô đầu (tên gói) làm tiêu đề thẻ */
+    .price-cards td:first-child {
+        font-weight: 700;
+        font-size: 15px;
+        color: #111827;
+    }
+
+    .price-cards td:first-child::before {
+        display: none;
+    }
+
+    /* Ô cuối (giá) nổi bật */
+    .price-cards td:last-child {
+        color: #c2410c;
+        font-weight: 700;
+    }
+}

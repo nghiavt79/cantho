@@ -100,7 +100,7 @@ namespace TechExchangeApp.Controllers
                 vm.HinhDaiDien = p.HinhDaiDien;
             }
 
-            vm.CreatedDateText = DateToString(p.Created, "mm/dd/yyyy");
+            vm.CreatedDateText = DateToString(p.Created, "dd/MM/yyyy");
 
             // 3. CHECK LOGIN
             var userId = HttpContext.Session.GetInt32("UserId");
@@ -451,7 +451,7 @@ namespace TechExchangeApp.Controllers
                     Title = x.Title,
                     ImageUrl = CookedImageURL("254-170", x.HinhDaiDien, _mainDomain),
                     Tooltip = x.NoiDung,
-                    DateText = DateToString(x.Created, "MM/dd/yyyy"),
+                    DateText = DateToString(x.Created, "dd/MM/yyyy"),
                     Url = $"{_mainDomain}chi-tiet-thao-luan-{x.ForumYCTBId}"
                 })
                 .ToList();
@@ -501,6 +501,10 @@ namespace TechExchangeApp.Controllers
                 {
                     case "MM/DD/YYYY":
                         KQ = a[1] + "/" + a[0] + "/" + a[2];
+                        break;
+
+                    case "DD/MM/YYYY": // L18: ngày/tháng/năm
+                        KQ = a[0] + "/" + a[1] + "/" + a[2];
                         break;
 
                     case "YYYY/MM/DD":
@@ -563,7 +567,7 @@ namespace TechExchangeApp.Controllers
                     QueryString = q.QueryString,
                     ImageUrl = CookedImageURL("254-170", q.Image, _mainDomain),
                     Tooltip = q.Title,
-                    DateText = DateToString(q.PublishedDate, "mm/dd/yyyy"),
+                    DateText = DateToString(q.PublishedDate, "dd/MM/yyyy"),
                     Url = $"{_mainDomain}tin-tuc-su-kien/{q.QueryString}-{q.Id}"
                 })
                 .ToList();
@@ -601,7 +605,7 @@ namespace TechExchangeApp.Controllers
                     Description = q.Description,
                     ImageUrl = CookedImageURL("254-170", q.Image, _mainDomain),
                     Tooltip = q.Title,
-                    DateText = DateToString(q.PublishedDate, "mm/dd/yyyy"),
+                    DateText = DateToString(q.PublishedDate, "dd/MM/yyyy"),
                     Url = $"{_mainDomain}{q.MenuId}/{q.QueryString}-{q.Id}"
                 })
                 .ToList();

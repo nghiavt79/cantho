@@ -76,7 +76,7 @@ namespace TechExchangeApp.ViewModel
 
         public string PublishedDateText =>
             PublishedDate.HasValue
-                ? PublishedDate.Value.ToString("MM/dd/yyyy")
+                ? PublishedDate.Value.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) // L18: ngày/tháng/năm
                 : "";
     }
 }
