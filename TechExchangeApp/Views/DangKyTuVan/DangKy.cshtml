@@ -261,11 +261,11 @@
                                 <div class="tab-pane fade" id="tab4">
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold">12. Dịch vụ tư vấn chuyên sâu <span class="text-danger">*</span></label>
-                                        <span asp-validation-for="DichVu" class="text-danger small d-block mb-1"></span>
-                                        <input type="hidden" asp-for="DichVu" id="hdnDichVu" />
+                                        <span asp-validation-for="DichVuIds" class="text-danger small d-block mb-1"></span>
+                                        <input type="hidden" asp-for="DichVuIds" id="hdnDichVu" />
                                         @if (dichVuItems != null && dichVuItems.Any())
                                         {
-                                            var currentDV = Model.DichVu?.Split(';', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+                                            var currentDV = Model.DichVuIds?.Split(';', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
                                             <div class="row g-2">
                                                 @foreach (var item in dichVuItems.Where(x => !string.IsNullOrEmpty(x.Value)))
                                                 {
@@ -280,6 +280,8 @@
                                                 }
                                             </div>
                                         }
+                                        <label asp-for="DichVu" class="form-label mt-2 mb-1">Mô tả dịch vụ tư vấn</label>
+                                        <textarea asp-for="DichVu" id="txtMoTaDichVu" class="form-control" rows="3"></textarea>
                                     </div>
 
                                     <div class="mb-3">

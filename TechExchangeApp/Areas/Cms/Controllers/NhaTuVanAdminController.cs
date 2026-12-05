@@ -47,7 +47,8 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         public string? CoQuan { get; set; }
         public string? ChucVu { get; set; }
         public string? LinhVucId { get; set; }
-        public string? DichVu { get; set; }
+        public string? DichVu { get; set; }      // mô tả dịch vụ bằng chữ
+        public string? DichVuIds { get; set; }   // mã dịch vụ đã chọn, "24;28" (lưu ở bảng NhaTuVanDichVu)
         public string? KetQuaNghienCuu { get; set; }
         public bool IsActivated { get; set; }
         public int? StatusId { get; set; }
@@ -137,8 +138,9 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 query = query.Where(n => n.CreatedBy != null && n.CreatedBy.Contains(createdBy));
             if (siteId.HasValue)
                 query = query.Where(n => n.SiteId == siteId.Value);
-            if (!string.IsNullOrWhiteSpace(dichVu))
-                query = query.Where(n => n.DichVu != null && n.DichVu.Contains(dichVu));
+            var dichVuId = NhaTuVanDichVuHelper.ParseIds(dichVu).FirstOrDefault();
+            if (dichVuId > 0)
+                query = query.WhereDichVu(_context, dichVuId);
             if (createdFrom.HasValue)
                 query = query.Where(n => n.Created >= createdFrom.Value);
             if (createdTo.HasValue)
@@ -246,8 +248,9 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 query = query.Where(n => n.CreatedBy != null && n.CreatedBy.Contains(createdBy));
             if (siteId.HasValue)
                 query = query.Where(n => n.SiteId == siteId.Value);
-            if (!string.IsNullOrWhiteSpace(dichVu))
-                query = query.Where(n => n.DichVu != null && n.DichVu.Contains(dichVu));
+            var dichVuId = NhaTuVanDichVuHelper.ParseIds(dichVu).FirstOrDefault();
+            if (dichVuId > 0)
+                query = query.WhereDichVu(_context, dichVuId);
             if (createdFrom.HasValue)
                 query = query.Where(n => n.Created >= createdFrom.Value);
             if (createdTo.HasValue)
@@ -312,6 +315,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 vm.LanguageId = 2;      // bản EN
                 vm.OriginalId = fromId; // link về VI gốc
                 vm.QueryString = null;
+                vm.DichVuIds = await NhaTuVanDichVuHelper.GetIdStringAsync(_context, fromId!.Value);
                 TechExchangeApp.Helpers.CmsLangHelper.Set(HttpContext, 2); // đồng bộ CMS = EN
             }
             else
@@ -361,6 +365,9 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.NhaTuVans.Add(entity);
             await _context.SaveChangesAsync();
 
+            await NhaTuVanDichVuHelper.ReplaceAsync(_context, NhaTuVanDichVuHelper.RootId(entity), vm.DichVuIds);
+            await _context.SaveChangesAsync();
+
             await WriteLog(1, $"Create NhaTuVan: {vm.FullName} (ID={entity.TuVanId})");
 
             TempData["Success"] = "Đã tạo nhà tư vấn thành công.";
@@ -374,6 +381,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             if (entity == null) return NotFound();
 
             var vm = MapToVm(entity);
+            vm.DichVuIds = await NhaTuVanDichVuHelper.GetIdStringAsync(_context, NhaTuVanDichVuHelper.RootId(entity));
             await LoadFormSelectListsAsync();
             return View(vm);
         }
@@ -427,6 +435,8 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             entity.HiepHoiKhoaHoc = vm.HiepHoiKhoaHoc;
             entity.Modified = DateTime.Now;
             entity.Modifier = User.Identity?.Name;
+
+            await NhaTuVanDichVuHelper.ReplaceAsync(_context, NhaTuVanDichVuHelper.RootId(entity), vm.DichVuIds);
 
             if ((entity.LanguageId ?? 1) == 1)
             {
@@ -596,7 +606,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             if (string.IsNullOrWhiteSpace(vm.QuaTrinhDaoTao)) ModelState.AddModelError("QuaTrinhDaoTao", "Quá trình đào tạo là bắt buộc.");
             if (string.IsNullOrWhiteSpace(vm.QuaTrinhCongTac)) ModelState.AddModelError("QuaTrinhCongTac", "Quá trình công tác là bắt buộc.");
             if (string.IsNullOrWhiteSpace(vm.CongBoKhoaHoc)) ModelState.AddModelError("CongBoKhoaHoc", "Bài báo khoa học là bắt buộc.");
-            if (string.IsNullOrWhiteSpace(vm.DichVu)) ModelState.AddModelError("DichVu", "Dịch vụ tư vấn chuyên sâu là bắt buộc.");
+            if (NhaTuVanDichVuHelper.ParseIds(vm.DichVuIds).Count == 0) ModelState.AddModelError("DichVuIds", "Dịch vụ tư vấn chuyên sâu là bắt buộc.");
         }
 
         private async Task LoadFormSelectListsAsync()

@@ -45,17 +45,13 @@ namespace TechExchangeApp.Controllers
                 .ToList();
 
             // ── Base query ────────────────────────────────────────────────
-            // Filter by category: DichVu is stored as ";id1;id2;id3;"
+            // Lọc theo mã dịch vụ: bảng NhaTuVanDichVu (N08)
             IQueryable<NhaTuVan> baseQuery = _context.NhaTuVans
                 .AsNoTracking()
                 .Where(x => x.LanguageId == langId && x.StatusId == 3);
 
             if (cateId > 0)
-            {
-                var cateStr = ";" + cateId + ";";
-                baseQuery = baseQuery.Where(x =>
-                    x.DichVu != null && x.DichVu.Contains(cateStr));
-            }
+                baseQuery = baseQuery.WhereDichVu(_context, cateId);
 
             var orderedQuery = baseQuery.OrderByDescending(x => x.Created);
 
@@ -118,7 +114,9 @@ namespace TechExchangeApp.Controllers
             _context.SaveChanges();
 
             // ── Resolve DichVu text ───────────────────────────────────────
-            string dichVuText = ResolveCategoryText(entity.DichVu, langId);
+            string dichVuText = NhaTuVanDichVuHelper.BuildDetailHtml(
+                NhaTuVanDichVuHelper.GetNames(_context, NhaTuVanDichVuHelper.RootId(entity), LangHelper.IsEnglish(HttpContext)),
+                entity.DichVu);
 
             // ── Resolve LinhVuc text ──────────────────────────────────────
             string linhVucText = ResolveCategoryText(entity.LinhVucId, langId);

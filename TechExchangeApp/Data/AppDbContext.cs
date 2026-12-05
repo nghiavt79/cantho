@@ -136,6 +136,7 @@ namespace TechExchangeApp.Data
         public DbSet<Album> Albums { get; set; }
         public DbSet<TimKiemDoiTac> TimKiemDoiTacs { get; set; }
         public DbSet<NhaTuVan> NhaTuVans { get; set; }
+        public DbSet<NhaTuVanDichVu> NhaTuVanDichVus { get; set; }
         public DbSet<ImageAdver> ImageAdvers { get; set; }
         public DbSet<Store> Stores { get; set; }
         public DbSet<SearchIndexContent> SearchIndexContents { get; set; }

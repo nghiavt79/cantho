@@ -100,17 +100,14 @@ namespace TechExchangeApp.Controllers
                     .ToList()
             );
 
-            string cateStr = ";" + (cateId ?? "") + ";";
+            // Lọc theo mã dịch vụ: bảng NhaTuVanDichVu (N08)
+            var dichVuId = NhaTuVanDichVuHelper.ParseIds(cateId).FirstOrDefault();
+            var nhaTuVanQuery = _context.NhaTuVans
+                .Where(q => q.LanguageId == lang && q.StatusId == 3);
+            if (dichVuId > 0)
+                nhaTuVanQuery = nhaTuVanQuery.WhereDichVu(_context, dichVuId);
 
-            var baseQuery = _context.NhaTuVans
-                .Where(q =>
-                    q.LanguageId == lang &&
-                    q.StatusId == 3 &&
-                    (
-                        cateStr == ";;" ||
-                        q.DichVu.Contains(cateStr)
-                    )
-                )
+            var baseQuery = nhaTuVanQuery
                 .OrderByDescending(q => q.Created);
 
             vm.TotalCount = baseQuery.Count();
@@ -249,26 +246,10 @@ namespace TechExchangeApp.Controllers
             if (entity == null)
                 return NotFound();
 
-            // ===== DỊCH VỤ =====
-            string dichVuText = string.Empty;
-            if (!string.IsNullOrWhiteSpace(entity.DichVu))
-            {
-                var dichVuIds = entity.DichVu
-                    .Split(';', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(x => int.Parse(x))
-                    .ToList();
-
-                dichVuText = string.Join(", ",
-                    _context.Categories
-                        .Where(x =>
-                            dichVuIds.Contains(x.CatId) &&
-                            x.LanguageId == 1
-                        )
-                        .OrderBy(x => x.Sort)
-                        .Select(x => isEn && x.TitleEn != null && x.TitleEn != "" ? x.TitleEn : x.Title)
-                        .ToList()
-                );
-            }
+            // ===== DỊCH VỤ: tên dịch vụ đã chọn (bảng NhaTuVanDichVu) + mô tả bằng chữ (N08) =====
+            string dichVuText = NhaTuVanDichVuHelper.BuildDetailHtml(
+                NhaTuVanDichVuHelper.GetNames(_context, NhaTuVanDichVuHelper.RootId(entity), isEn),
+                entity.DichVu);
 
             // ===== LĨNH VỰC =====
             string linhVucText = string.Empty;

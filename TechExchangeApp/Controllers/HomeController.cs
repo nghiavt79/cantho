@@ -440,16 +440,23 @@ namespace TechExchangeApp.Controllers
 
         private List<HomeExpertVm> LoadExperts(bool isEn, int langId)
         {
-            var experts = _context.NhaTuVans.AsNoTracking()
+            var rows = _context.NhaTuVans.AsNoTracking()
                 .Where(x => x.LanguageId == langId && x.StatusId == 3)
                 .OrderByDescending(x => x.Rating ?? 0)
                 .ThenByDescending(x => x.Created)
                 .Take(3)
-                .Select(x => new HomeExpertVm
+                .Select(x => new { x.TuVanId, x.OriginalId, x.FullName, x.HocHam, x.ChucVu, x.DichVu, x.CoQuan, x.HinhDaiDien, x.QueryString })
+                .ToList();
+
+            // Dòng mô tả: tên dịch vụ đã chọn (bảng NhaTuVanDichVu), không có thì lấy mô tả bằng chữ (N08)
+            var dichVuNames = NhaTuVanDichVuHelper.GetNames(_context, rows.Select(x => x.OriginalId ?? x.TuVanId), isEn);
+            var experts = rows.Select(x => new HomeExpertVm
                 {
                     Name = x.FullName,
                     Title = string.IsNullOrEmpty(x.HocHam) ? (x.ChucVu ?? "Chuyên gia tư vấn") : x.HocHam,
-                    Field = x.DichVu ?? x.LinhVucId ?? x.CoQuan ?? "Khoa học và công nghệ",
+                    Field = dichVuNames.TryGetValue(x.OriginalId ?? x.TuVanId, out var names) && names.Count > 0
+                        ? string.Join(", ", names)
+                        : NhaTuVanDichVuHelper.MoTa(x.DichVu) ?? x.CoQuan ?? "Khoa học và công nghệ",
                     ImageUrl = ProductController.CookedImageURL("254-170", x.HinhDaiDien, _mainDomain),
                     Url = isEn ? _mainDomain + "en/experts/" + x.QueryString + "-" + x.TuVanId : _mainDomain + "chuyen-gia/" + x.QueryString + "-" + x.TuVanId
                 })

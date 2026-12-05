@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using TechExchangeApp.Areas.Cms.Controllers;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Helpers;
 using TechExchangeApp.Interfaces;
 
 namespace TechExchangeApp.Controllers
@@ -57,6 +58,7 @@ namespace TechExchangeApp.Controllers
             {
                 // Đã có hồ sơ → load lên để chỉnh sửa
                 vm = MapToVm(existing);
+                vm.DichVuIds = await NhaTuVanDichVuHelper.GetIdStringAsync(_context, NhaTuVanDichVuHelper.RootId(existing));
                 ViewBag.IsUpdate = true;
 
                 // Lấy tên trạng thái
@@ -141,6 +143,7 @@ namespace TechExchangeApp.Controllers
                 entity.Modifier         = User.Identity?.Name;
                 entity.StatusId         = 2; // Reset về "Đang duyệt"
 
+                await NhaTuVanDichVuHelper.ReplaceAsync(_context, NhaTuVanDichVuHelper.RootId(entity), vm.DichVuIds);
                 await _context.SaveChangesAsync();
                 TempData["DangKySuccess"] = "Cập nhật hồ sơ thành công! Hồ sơ đang chờ Ban quản trị xét duyệt lại.";
             }
@@ -185,6 +188,8 @@ namespace TechExchangeApp.Controllers
 
                 _context.NhaTuVans.Add(entity);
                 await _context.SaveChangesAsync();
+                await NhaTuVanDichVuHelper.ReplaceAsync(_context, entity.TuVanId, vm.DichVuIds);
+                await _context.SaveChangesAsync();
                 TempData["DangKySuccess"] = "Đăng ký thành công! Hồ sơ đang chờ Ban quản trị xét duyệt.";
             }
 
@@ -199,7 +204,7 @@ namespace TechExchangeApp.Controllers
             if (string.IsNullOrWhiteSpace(vm.CoQuan))          ModelState.AddModelError("CoQuan",          "Cơ quan công tác là bắt buộc.");
             if (string.IsNullOrWhiteSpace(vm.ChucVu))          ModelState.AddModelError("ChucVu",          "Chức vụ là bắt buộc.");
             if (string.IsNullOrWhiteSpace(vm.LinhVucId))       ModelState.AddModelError("LinhVucId",       "Lĩnh vực nghiên cứu là bắt buộc.");
-            if (string.IsNullOrWhiteSpace(vm.DichVu))          ModelState.AddModelError("DichVu",          "Dịch vụ tư vấn chuyên sâu là bắt buộc.");
+            if (NhaTuVanDichVuHelper.ParseIds(vm.DichVuIds).Count == 0) ModelState.AddModelError("DichVuIds", "Dịch vụ tư vấn chuyên sâu là bắt buộc.");
             if (string.IsNullOrWhiteSpace(vm.DiaChi))          ModelState.AddModelError("DiaChi",          "Địa chỉ là bắt buộc.");
             if (string.IsNullOrWhiteSpace(vm.Phone))           ModelState.AddModelError("Phone",           "Số điện thoại là bắt buộc.");
             if (string.IsNullOrWhiteSpace(vm.QuaTrinhDaoTao))  ModelState.AddModelError("QuaTrinhDaoTao",  "Quá trình đào tạo là bắt buộc.");
