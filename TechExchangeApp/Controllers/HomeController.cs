@@ -563,6 +563,7 @@ namespace TechExchangeApp.Controllers
                 .AsNoTracking()
                 .Where(x => (x.MenuId == YeuCauMenuId || childIds.Contains(x.MenuId ?? 0))
                          && x.StatusId == 3)
+                .WhereDangTiepNhan() // L11: ẩn tin đã kết thúc hoặc quá hạn tiếp nhận
                 .OrderByDescending(x => x.PublishedDate)
                 .Take(6)
                 .ToList();

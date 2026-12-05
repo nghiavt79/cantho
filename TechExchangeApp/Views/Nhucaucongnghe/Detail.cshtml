@@ -82,7 +82,6 @@ else
                     {
                         <span><i class="bi bi-building"></i>@d.Author</span>
                     }
-                    <span><i class="bi bi-clock"></i>Đăng @RelTime(d.PublishedDate)</span>
                     @if (d.HanTiepNhan != null)
                     {
                         <span><i class="bi bi-calendar-check"></i>Hạn tiếp nhận: @d.HanTiepNhan.Value.ToString("dd/MM/yyyy")</span>
@@ -175,7 +174,6 @@ else
                         <p class="tech-demand-card__title">Thông tin hồ sơ</p>
                         <dl class="tech-demand-info">
                             <div class="tech-demand-info__row"><dt>Mã nhu cầu</dt><dd>@d.MaNhuCau</dd></div>
-                            <div class="tech-demand-info__row"><dt>Ngày đăng</dt><dd>@d.PublishedDate?.ToString("dd/MM/yyyy")</dd></div>
                             @if (d.Modified != null)
                             {
                                 <div class="tech-demand-info__row"><dt>Cập nhật</dt><dd>@d.Modified.Value.ToString("dd/MM/yyyy")</dd></div>
@@ -262,7 +260,6 @@ else
                                         <span class="tech-related-card__badge">@r.LinhVucText</span>
                                     }
                                     <h3 class="tech-related-card__title">@r.Title</h3>
-                                    <div class="tech-related-card__meta"><i class="bi bi-clock"></i>@RelTime(r.PublishedDate)</div>
                                 </div>
                             </a>
                         }

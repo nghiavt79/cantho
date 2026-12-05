@@ -29,10 +29,7 @@
         return d.ToString("dd/MM/yyyy");
     }
 
-    var popularKeywords = new[] {
-        Html.Text("technews.kw1"), Html.Text("technews.kw2"), Html.Text("technews.kw3"),
-        Html.Text("technews.kw4"), Html.Text("technews.kw5")
-    };
+    var popularKeywords = Model.PopularKeywords;   // chỉ từ khóa có tin (lọc ở controller)
 }
 
 @section Styles {
@@ -85,6 +82,8 @@
                     <button type="submit" class="tech-filter-submit"><i class="bi bi-search"></i> @Html.Text("common.search")</button>
                 </form>
 
+                @if (popularKeywords.Any())
+                {
                 <div class="tech-chips">
                     <span class="tech-chips__label">@Html.Text("technews.popularKeywords")</span>
                     @foreach (var k in popularKeywords)
@@ -92,6 +91,7 @@
                         <a class="tech-chip" href="?keyword=@Uri.EscapeDataString(k)">@k</a>
                     }
                 </div>
+                }
             </div>
         </div>
     </section>
@@ -146,7 +146,10 @@
                                     {
                                         <span><i class="bi bi-building"></i> @item.Author</span>
                                     }
-                                    <span><i class="bi bi-clock"></i> @RelTime(item.PublishedDate)</span>
+                                    @if (item.HanTiepNhan != null)
+                                    {
+                                        <span><i class="bi bi-calendar-check"></i> @(isEn ? "Deadline" : "Hạn tiếp nhận"): @item.HanTiepNhan.Value.ToString("dd/MM/yyyy")</span>
+                                    }
                                 </div>
                                 <div class="tech-request-card__footer">
                                     <a class="tech-request-card__link" href="@item.DetailUrl">@Html.Text("common.viewDetails") <i class="bi bi-arrow-right"></i></a>

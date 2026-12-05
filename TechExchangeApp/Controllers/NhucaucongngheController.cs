@@ -161,7 +161,18 @@ namespace TechExchangeApp.Controllers.FrontEnd
                 q.LanguageId == lang &&
                 q.StatusId == 3 &&
                 q.PublishedDate <= DateTime.Now &&
-                (q.eEffectiveDate >= DateTime.Now || q.eEffectiveDate == null));
+                (q.eEffectiveDate >= DateTime.Now || q.eEffectiveDate == null))
+                .WhereDangTiepNhan(); // L11: ẩn tin đã kết thúc hoặc quá hạn tiếp nhận
+
+            // Từ khóa phổ biến: chỉ hiện từ khóa có ít nhất 1 tin (cùng cách tìm như ô từ khóa)
+            var kwBase = query;
+            vm.PopularKeywords = new[] { "technews.kw1", "technews.kw2", "technews.kw3", "technews.kw4", "technews.kw5" }
+                .Select(k => I18n.T(HttpContext, k))
+                .Where(t => !string.IsNullOrWhiteSpace(t) && kwBase.Any(q =>
+                    (q.Title != null && q.Title.Contains(t)) ||
+                    (q.Description != null && q.Description.Contains(t)) ||
+                    (q.Keyword != null && q.Keyword.Contains(t))))
+                .ToList();
 
             // Lọc lĩnh vực theo token CatId chính xác. Không dùng Contains(id) trần vì
             // CatId=4 có thể match nhầm ;14;, ;40;, ;104;...
@@ -209,6 +220,7 @@ namespace TechExchangeApp.Controllers.FrontEnd
                 var it = MapItem(q, isEn);
                 it.Author = q.Author;
                 it.LinhVucText = ResolveLinhVucBadge(q.LinhVucId, lvMap);
+                it.HanTiepNhan = q.HanTiepNhan;
                 return it;
             }).ToList();
 
@@ -535,6 +547,7 @@ namespace TechExchangeApp.Controllers.FrontEnd
                     ) &&
                     q.LanguageId == lang
                 )
+                .WhereDangTiepNhan() // L11
                 .OrderByDescending(q => q.PublishedDate)
                 .Take(4)
                 .Select(q => new { q.Id, q.Title, q.QueryString, q.MenuId, q.PublishedDate, q.Image, q.LinhVucId, q.TrangThaiNhuCau })

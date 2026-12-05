@@ -11,6 +11,7 @@ namespace TechExchangeApp.ViewModel
         // Tìm kiếm từ khóa + sắp xếp (server-side)
         public string? Keyword { get; set; }
         public string Sort { get; set; } = "newest";
+        public List<string> PopularKeywords { get; set; } = new();   // chỉ từ khóa có tin
 
         public List<SelectListItem> LinhVucs { get; set; } = new();
 
@@ -41,6 +42,7 @@ namespace TechExchangeApp.ViewModel
         // Badge lĩnh vực (resolve từ LinhVucId) + đơn vị đăng (Author)
         public string? LinhVucText { get; set; }
         public string? Author { get; set; }
+        public DateTime? HanTiepNhan { get; set; }   // L11: hiện hạn tiếp nhận trên thẻ tin
 
         public string DetailUrl { get; set; } = "";
     }
