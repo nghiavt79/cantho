@@ -49,6 +49,7 @@ namespace TechExchangeApp.Controllers
             // === META ===
             ViewData["Title"] = p.Title;
             ViewData["MetaDescription"] = p.Description;
+            ViewData["OgImage"] = !string.IsNullOrWhiteSpace(p.ImageBig) ? p.ImageBig : p.Image;   // ảnh chia sẻ (K02)
 
             // === DATE FORMAT ===
             string? publishedDate = null;

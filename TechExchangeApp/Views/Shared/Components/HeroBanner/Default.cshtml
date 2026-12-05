@@ -12,7 +12,15 @@
                     <div class="carousel-item home-v2-hero__slide @(i == 0 ? "active" : "")" style="background-image:url('@item.SRC')">
                         <div class="container">
                             <div class="home-v2-hero__content">
-                                <h1>@item.Title</h1>
+                                @* Chỉ slide đầu dùng H1 để trang chủ có một tiêu đề chính (K04) *@
+                                @if (i == 0)
+                                {
+                                    <h1>@item.Title</h1>
+                                }
+                                else
+                                {
+                                    <h2>@item.Title</h2>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(item.Description))
                                 {
                                     @* Thêm dấu cách sau <br>: trên điện thoại ẩn <br> để chữ chảy liền mà không dính từ *@

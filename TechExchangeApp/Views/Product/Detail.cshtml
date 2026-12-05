@@ -18,6 +18,7 @@
         ? $"/en/products/category/{TechExchangeApp.Controllers.ProductController.MakeURLFriendly(cat.QueryString)}-{cat.CatId}"
         : $"/san-pham/{TechExchangeApp.Controllers.ProductController.MakeURLFriendly(cat.QueryString)}-{cat.CatId}";
     var productImage = Html.CookedImageURL("org", Model.Product.QuyTrinhHinhAnh);
+    if (!string.IsNullOrWhiteSpace(Model.Product.QuyTrinhHinhAnh)) { ViewData["OgImage"] = productImage; }   // ảnh chia sẻ (K02)
     var p = Model.Product;
     var rating = p.Rating ?? 0;
     var ratingText = rating > 0 ? rating.ToString("0.0") : "0.0";

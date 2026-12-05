@@ -917,7 +917,8 @@
     padding: 32px 0;
 }
 
-.home-v2-hero__content h1 {
+.home-v2-hero__content h1,
+.home-v2-hero__content h2 {
     max-width: 640px;
     margin: 0 0 18px;
     color: #fff;
@@ -2694,7 +2695,8 @@ body.is-chat-open .action-dock-vr-shortcut {
         bottom: 48px !important;
     }
 
-    .home-v2-hero__content h1 {
+    .home-v2-hero__content h1,
+.home-v2-hero__content h2 {
         font-size: 28px;
     }
 
@@ -2888,7 +2890,8 @@ body.is-chat-open .action-dock-vr-shortcut {
 
 /* Máy Android 360px: thu nhỏ tiêu đề banner để giữ cụm "Công Nghệ" trên cùng dòng */
 @media (max-width: 380px) {
-    .home-v2-hero__content h1 {
+    .home-v2-hero__content h1,
+.home-v2-hero__content h2 {
         font-size: 25px;
     }
 }
