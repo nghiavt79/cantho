@@ -25,8 +25,8 @@ Nhận xét kèm theo:
 | Gửi dữ liệu cho nhà cung cấp AI | Chế độ dùng OpenAI để viết câu trả lời đang **tắt**. Khi chế độ này tắt, không có dữ liệu nào gửi ra ngoài. Nếu sau này bật, chỉ gửi câu hỏi và nội dung công khai liên quan. Số điện thoại, email trong câu hỏi được che trước khi gửi. Họ tên và thông tin liên hệ người dùng để lại không gửi ra ngoài. |
 | Chuyển người thật | Người dùng để lại họ tên, số điện thoại, email ngay trong khung chat. Phiếu được lưu ở mục **Góp ý & liên hệ** trên trang quản trị để cán bộ tiếp nhận và gọi lại. |
 | Hội thoại lưu ở đâu | Hội thoại lưu trong cơ sở dữ liệu của sàn, không lưu ở hệ thống bên ngoài. Mỗi phiên giữ tối đa 30 tin nhắn gần nhất. |
-| Lưu bao lâu | Đã bổ sung chức năng **tự xóa hội thoại quá hạn**. Thời hạn do Trung tâm quy định, cán bộ quản trị nhập vào tham số hệ thống. Phiếu liên hệ ở mục Góp ý không bị xóa theo thời hạn này. |
-| Trả lời sai ai chịu | Câu trả lời của trợ lý chỉ để tham khảo; thông tin chính thức do Trung tâm và nhà cung ứng xác nhận. Đề nghị Trung tâm cử đầu mối tiếp nhận, xử lý và đính chính khi trợ lý trả lời sai (mục 4). |
+| Lưu bao lâu | Đã bổ sung chức năng **tự xóa hội thoại quá hạn**, lưu 30 ngày; đổi được ở tham số AI_CHAT_RETENTION_DAYS. Phiếu liên hệ ở mục Góp ý không bị xóa theo thời hạn này. |
+| Trả lời sai ai chịu | Câu trả lời của trợ lý chỉ để tham khảo; thông tin chính thức do Trung tâm và nhà cung ứng xác nhận. Đầu mối tiếp nhận, xử lý và đính chính là Trung tâm (điện thoại 0292 3907 037, email trungtamungdung@cantho.gov.vn), hiện ngay trong khung chat; đổi được ở tham số AI_CHAT_SUPPORT_CONTACT. |
 
 ## 3. Các điểm đã bổ sung
 
@@ -36,13 +36,16 @@ Ba điểm sau đã hoàn thành, sẽ cập nhật lên sàn trong đợt này:
 2. **Tự xóa hội thoại theo thời hạn.** Tham số **AI_CHAT_RETENTION_DAYS** (số ngày lưu). Hệ thống kiểm tra 6 giờ một lần và xóa các phiên hội thoại không có tin mới quá số ngày quy định. Để 0 thì không xóa. Hướng dẫn đã có trong mục Hướng dẫn CMS.
 3. **Che thông tin cá nhân.** Nếu Trung tâm bật chế độ OpenAI, số điện thoại và email trong câu hỏi được thay bằng [số điện thoại], [email] trước khi gửi đi.
 
-## 4. Đề nghị Trung tâm chốt bằng văn bản
+## 4. Tham số đã chốt
 
-1. **Thời hạn lưu hội thoại**, ví dụ 90 ngày. Đơn vị kỹ thuật cấu hình trong 05 ngày làm việc kể từ khi Trung tâm chốt.
-2. **Đầu mối** tiếp nhận phiếu liên hệ từ khung chat và xử lý, đính chính khi trợ lý trả lời sai.
-3. **Có bật chế độ OpenAI hay không.** Nếu giữ tắt, trợ lý trả lời theo kết quả tra cứu trên sàn và không gửi dữ liệu ra ngoài.
+| Tham số | Giá trị mặc định | Ý nghĩa |
+|---|---|---|
+| AI_CHAT_RETENTION_DAYS | 30 | Số ngày lưu hội thoại, quá hạn tự xóa; 0 = không xóa |
+| AI_CHAT_SUPPORT_CONTACT | Trung tâm Ứng dụng Tiến bộ KH&CN TP Cần Thơ, điện thoại 0292 3907 037, email trungtamungdung@cantho.gov.vn | Đầu mối xử lý khi trợ lý trả lời sai, hiện trong khung chat |
+
+Trung tâm muốn đổi thì cán bộ quản trị sửa trên CMS > Tham số hệ thống, có hiệu lực sau khoảng 1 phút.
 
 ## 5. Ghi chú cho đội kỹ thuật (không gửi khách)
 
-- Commit H03 chưa có; chạy `TechExchangeApp/Scripts/them-tham-so-luu-hoi-thoai-ai.sql` (sqlcmd `-f 65001`) khi lên máy chủ; script chỉ thêm tham số, giá trị mặc định 0.
+- Chạy `TechExchangeApp/Scripts/them-tham-so-tro-ly-ai-va-so-buoc.sql` (sqlcmd `-f 65001`) khi lên máy chủ: thêm AI_CHAT_SUPPORT_CONTACT, đặt AI_CHAT_RETENTION_DAYS = 30 nếu đang 0.
 - Cần kiểm tra trên máy chủ: `AiChat:UseOpenAiResponses` và `OpenAI:ApiKey` trong appsettings của mekongx có đang bật không, để khẳng định câu "đang tắt" ở mục 2.

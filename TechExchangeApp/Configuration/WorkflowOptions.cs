@@ -20,5 +20,9 @@ namespace TechExchangeApp.Configuration
 
         /// <summary>Bước có được hiển thị cho người dùng hay không, theo số bước Chủ đầu tư đã chọn.</summary>
         public bool IsStepVisible(int stepNumber) => stepNumber <= EffectiveVisibleStepCount;
+
+        /// <summary>Đọc số bước hiển thị từ tham số hệ thống WORKFLOW_VISIBLE_STEPS (thiếu hoặc sai thì 14).</summary>
+        public static WorkflowOptions FromParameters(TechExchangeApp.Interfaces.ISystemParameterService parameters)
+            => new() { VisibleStepCount = parameters.GetIntAsync(ParameterKeys.WorkflowVisibleSteps, TotalSteps).GetAwaiter().GetResult() };
     }
 }

@@ -689,7 +689,7 @@ namespace TechExchangeApp.Controllers
                 steps[2].IsAccessible = statuses["TechTransfer"] > 0; // RFQ mở khoá ngay sau bước 1
             }
 
-            // Chủ đầu tư quyết định số bước hiển thị qua cấu hình "Workflow:VisibleStepCount" (ví dụ 7, 10 hoặc 14).
+            // Chủ đầu tư quyết định số bước hiển thị qua tham số hệ thống WORKFLOW_VISIBLE_STEPS (ví dụ 7, 10 hoặc 14).
             // Các bước vượt quá số hiển thị vẫn giữ trong danh sách (lưu vết đầy đủ) nhưng ẩn trên giao diện.
             foreach (var s in steps)
             {

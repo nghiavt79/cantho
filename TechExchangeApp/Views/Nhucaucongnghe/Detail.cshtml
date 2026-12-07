@@ -82,7 +82,7 @@ else
                     {
                         <span><i class="bi bi-building"></i>@d.Author</span>
                     }
-                    @if (d.HanTiepNhan != null)
+                    @if (d.HanTiepNhan != null && d.HanTiepNhan.Value.Year >= 2026)
                     {
                         <span><i class="bi bi-calendar-check"></i>Hạn tiếp nhận: @d.HanTiepNhan.Value.ToString("dd/MM/yyyy")</span>
                     }
@@ -174,11 +174,11 @@ else
                         <p class="tech-demand-card__title">Thông tin hồ sơ</p>
                         <dl class="tech-demand-info">
                             <div class="tech-demand-info__row"><dt>Mã nhu cầu</dt><dd>@d.MaNhuCau</dd></div>
-                            @if (d.Modified != null)
+                            @if (d.Modified != null && d.Modified.Value.Year >= 2026)
                             {
                                 <div class="tech-demand-info__row"><dt>Cập nhật</dt><dd>@d.Modified.Value.ToString("dd/MM/yyyy")</dd></div>
                             }
-                            @if (d.HanTiepNhan != null)
+                            @if (d.HanTiepNhan != null && d.HanTiepNhan.Value.Year >= 2026)
                             {
                                 <div class="tech-demand-info__row"><dt>Hạn tiếp nhận</dt><dd>@d.HanTiepNhan.Value.ToString("dd/MM/yyyy")</dd></div>
                             }

@@ -446,7 +446,12 @@ namespace TechExchangeApp.Controllers
 
             await _signInManager.SignOutAsync();
             HttpContext.Session.Clear(); // Clear legacy session
-            return RedirectToAction("Index", "Home");
+            // Không dùng RedirectToAction("Index","Home"): route en_home khai báo trước nên sinh ra /en.
+            // Đang ở trang tiếng Anh thì về /en, còn lại về trang chủ tiếng Việt.
+            var referer = Request.Headers.Referer.ToString();
+            var fromEn = Uri.TryCreate(referer, UriKind.Absolute, out var refUri)
+                && (refUri.AbsolutePath == "/en" || refUri.AbsolutePath.StartsWith("/en/", StringComparison.OrdinalIgnoreCase));
+            return LocalRedirect(fromEn ? "~/en" : "~/");
         }
 
         [HttpGet]

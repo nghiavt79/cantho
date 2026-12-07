@@ -4,6 +4,7 @@
     var luuHoiThoai = retentionDays > 0
         ? $"Hội thoại được lưu {retentionDays} ngày trên hệ thống của Sàn, sau đó tự xóa."
         : "Hội thoại được lưu trên hệ thống của Sàn theo thời hạn Trung tâm quy định.";
+    var dauMoi = ViewBag.SupportContact as string;
 }
 
 @if (Model.IsEnabled)
@@ -30,7 +31,8 @@
             <div class="ai-chatbox__messages" data-ai-chat-messages>
                 <div class="ai-chatbox__welcome">
                     <div class="ai-chatbox__message ai-chatbox__message--bot">@Model.WelcomeMessage</div>
-                    <p class="ai-chatbox__notice">Trợ lý tự động trả lời dựa trên dữ liệu đã đăng trên Sàn, chỉ để tham khảo; nội dung chính thức do Trung tâm và nhà cung ứng xác nhận. @luuHoiThoai</p>
+                    <p class="ai-chatbox__notice">Trợ lý tự động trả lời dựa trên dữ liệu đã đăng trên Sàn, chỉ để tham khảo; nội dung chính thức do Trung tâm và nhà cung ứng xác nhận. @luuHoiThoai
+                        @if (!string.IsNullOrWhiteSpace(dauMoi)) { <text>Câu trả lời chưa đúng hoặc cần hỗ trợ, vui lòng liên hệ: @dauMoi.</text> }</p>
                     <p class="ai-chatbox__welcome-heading">Bạn muốn bắt đầu với nội dung nào?</p>
                     <div class="ai-chatbox__quick-actions" data-ai-chat-suggestions></div>
                     <button type="button" class="ai-chatbox__cta-link" data-ai-chat-cta hidden></button>

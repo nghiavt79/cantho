@@ -655,6 +655,7 @@
                             <p>Các tham số nhóm NOTIFICATION giúp Trung tâm theo dõi tiến độ giao dịch.</p>
                             <ul>
                                 <li>WORKFLOW_ADMIN_EMAILS: danh sách email admin, cách nhau bằng dấu ; (ví dụ a@mekongx.vn;b@mekongx.vn). Mỗi khi một bước giao dịch có thông báo cho bên mua, bên bán, admin nhận một bản sao qua email (một email cho mỗi sự kiện; tin nhắn chat không gửi). Để trống thì không gửi.</li>
+                                <li>WORKFLOW_VISIBLE_STEPS: số bước giao dịch hiển thị cho người dùng, 7, 10 hoặc 14 (mặc định 14). Các bước ẩn vẫn được lưu vết. Đổi tham số có hiệu lực sau khoảng 1 phút, không cần khởi động lại.</li>
                                 <li>WORKFLOW_SLA_ENABLED: true = bật hạn phản hồi, false = tắt (mặc định).</li>
                                 <li>WORKFLOW_SLA_HOURS: hạn từng bước, dạng <em>bước:giờ</em> cách nhau bằng dấu ; ví dụ 2:48;3:120;6:72 (bước 2 hạn 48 giờ, bước 3 hạn 120 giờ, bước 6 hạn 72 giờ). Bước không ghi thì không có hạn.</li>
                                 <li>Hạn tính từ lần chuyển bước gần nhất. Trang hồ sơ hiện "Hạn phản hồi bước N"; quá hạn thì chuyển màu đỏ.</li>
@@ -664,9 +665,10 @@
                         </article>
                         <article>
                             <h4>Lưu hội thoại trợ lý AI</h4>
-                            <p>Tham số AI_CHAT_RETENTION_DAYS (nhóm BAO MAT) quy định số ngày lưu hội thoại của trợ lý AI.</p>
+                            <p>Hai tham số nhóm BAO MAT: thời hạn lưu hội thoại và đầu mối xử lý khi trợ lý trả lời sai.</p>
                             <ul>
-                                <li>Nhập số ngày, ví dụ 90: phiên hội thoại không có tin mới quá 90 ngày sẽ tự xóa (hệ thống quét 6 giờ một lần). 0 = không tự xóa.</li>
+                                <li>AI_CHAT_RETENTION_DAYS: số ngày lưu, mặc định 30. Phiên hội thoại không có tin mới quá số ngày này sẽ tự xóa (hệ thống quét 6 giờ một lần). 0 = không tự xóa.</li>
+                                <li>AI_CHAT_SUPPORT_CONTACT: đầu mối tiếp nhận, xử lý, đính chính khi trợ lý trả lời sai (tên đơn vị, điện thoại, email). Nội dung hiện trong khung chat dạng "Câu trả lời chưa đúng hoặc cần hỗ trợ, vui lòng liên hệ: …". Để trống thì không hiện.</li>
                                 <li>Khung chat hiện thông báo cho người dùng: câu trả lời chỉ để tham khảo, hội thoại lưu bao nhiêu ngày; ô để lại liên hệ ghi rõ thông tin chỉ dùng để cán bộ liên hệ hỗ trợ.</li>
                                 <li>Phiếu liên hệ người dùng để lại trong khung chat nằm ở mục Góp ý &amp; liên hệ, không bị xóa theo tham số này.</li>
                                 <li>Khi bật tạo câu trả lời bằng OpenAI, số điện thoại và email trong câu hỏi được che trước khi gửi đi; họ tên, liên hệ trong phiếu không gửi cho OpenAI.</li>

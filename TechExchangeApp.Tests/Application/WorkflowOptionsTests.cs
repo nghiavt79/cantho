@@ -1,12 +1,13 @@
 using System.Linq;
 using FluentAssertions;
+using Moq;
 using TechExchangeApp.Configuration;
 using Xunit;
 
 namespace TechExchangeApp.Tests.Application
 {
     /// <summary>
-    /// Kiểm thử cấu hình số bước hiển thị của quy trình giao dịch (Workflow:VisibleStepCount).
+    /// Kiểm thử cấu hình số bước hiển thị của quy trình giao dịch (tham số hệ thống WORKFLOW_VISIBLE_STEPS).
     /// Chủ đầu tư có thể chọn hiển thị 7, 10 hoặc 14 bước; giá trị ngoài khoảng [1,14] được kẹp lại.
     /// </summary>
     public class WorkflowOptionsTests
@@ -63,6 +64,18 @@ namespace TechExchangeApp.Tests.Application
             options.IsStepVisible(10).Should().BeTrue();
             options.IsStepVisible(11).Should().BeFalse();
             options.IsStepVisible(14).Should().BeFalse();
+        }
+
+        [Theory]
+        [InlineData(7, 7)]
+        [InlineData(10, 10)]
+        [InlineData(null, 14)]
+        public void FromParameters_DocThamSoHeThong(int? value, int expected)
+        {
+            var p = new Moq.Mock<TechExchangeApp.Interfaces.ISystemParameterService>();
+            p.Setup(x => x.GetIntAsync(ParameterKeys.WorkflowVisibleSteps, Moq.It.IsAny<int>()))
+             .ReturnsAsync((string _, int d) => value ?? d);
+            WorkflowOptions.FromParameters(p.Object).EffectiveVisibleStepCount.Should().Be(expected);
         }
     }
 }

@@ -134,7 +134,11 @@ builder.Services.Configure<TechExchangeApp.Configuration.FeatureFlags>(builder.C
 builder.Services.Configure<TechExchangeApp.Configuration.DashboardJobOptions>(builder.Configuration.GetSection(TechExchangeApp.Configuration.DashboardJobOptions.SectionName));
 builder.Services.Configure<TechExchangeApp.Configuration.OtpSettings>(builder.Configuration.GetSection(TechExchangeApp.Configuration.OtpSettings.SectionName));
 builder.Services.Configure<TechExchangeApp.Configuration.AiChatOptions>(builder.Configuration.GetSection(TechExchangeApp.Configuration.AiChatOptions.SectionName));
-builder.Services.Configure<TechExchangeApp.Configuration.WorkflowOptions>(builder.Configuration.GetSection(TechExchangeApp.Configuration.WorkflowOptions.SectionName));
+// Số bước giao dịch hiển thị: đọc từ tham số hệ thống WORKFLOW_VISIBLE_STEPS (7/10/14), không còn để trong appsettings.json.
+// Đăng ký theo từng request để đổi tham số trên CMS có hiệu lực ngay (tham số có bộ nhớ đệm 60 giây).
+builder.Services.AddScoped<Microsoft.Extensions.Options.IOptions<TechExchangeApp.Configuration.WorkflowOptions>>(sp =>
+    Microsoft.Extensions.Options.Options.Create(TechExchangeApp.Configuration.WorkflowOptions.FromParameters(
+        sp.GetRequiredService<TechExchangeApp.Interfaces.ISystemParameterService>())));
 
 // In-process memory cache (used by HomeAnalyticsService)
 builder.Services.AddMemoryCache();

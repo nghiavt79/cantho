@@ -154,6 +154,9 @@ namespace TechExchangeApp.Controllers
                     model.StatusId = 2; // Sent
                     _context.Update(model);
                     await _context.SaveChangesAsync();
+
+                    // Bản sao cho Trung tâm (WORKFLOW_ADMIN_EMAILS): thông báo mời NCC không gắn hồ sơ nên không tự sao
+                    await NotifyAdminsInvitedAsync(model.ProjectId.Value, selectedSellerIds);
                 }
 
                 if (isAjax)
@@ -400,6 +403,9 @@ namespace TechExchangeApp.Controllers
             _context.Update(rfq);
             await _context.SaveChangesAsync();
 
+            if (selectedSellerIds != null && selectedSellerIds.Length > 0)
+                await NotifyAdminsInvitedAsync(rfq.ProjectId!.Value, selectedSellerIds);
+
             TempData["SuccessMessage"] = $"Đã gửi RFQ đến {selectedSellerIds?.Length ?? 0} nhà cung ứng.";
 
             if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
@@ -408,6 +414,26 @@ namespace TechExchangeApp.Controllers
             }
 
             return RedirectToAction("Details", "Project", new { id = rfq.ProjectId });
+        }
+
+        /// <summary>Gửi một email cho Trung tâm (WORKFLOW_ADMIN_EMAILS) liệt kê các NCC vừa được mời báo giá.</summary>
+        private async Task NotifyAdminsInvitedAsync(int projectId, int[] sellerIds)
+        {
+            try
+            {
+                var names = await _context.Users.AsNoTracking()
+                    .Where(u => sellerIds.Contains(u.Id))
+                    .Select(u => string.IsNullOrWhiteSpace(u.FullName) ? u.Email : u.FullName)
+                    .ToListAsync();
+                await _notifQueue.QueueToAdminsAsync(projectId,
+                    "📨 Bước 3: Mời nhà cung ứng báo giá",
+                    $"Hồ sơ giao dịch #{projectId} đã mời {sellerIds.Length} nhà cung ứng nộp hồ sơ báo giá: {string.Join(", ", names)}.",
+                    $"/Project/Details/{projectId}?step=3");
+            }
+            catch
+            {
+                // Bản sao cho Trung tâm không được làm hỏng thao tác mời
+            }
         }
     }
 }

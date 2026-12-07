@@ -46,11 +46,13 @@ namespace TechExchangeApp.Configuration
 
         // ── QUY TRÌNH GIAO DỊCH ──────────────────────────────────────────────
         public const string WorkflowAdminEmails = "WORKFLOW_ADMIN_EMAILS"; // email admin nhận bản sao thông báo các bước, cách nhau bằng ; (trống = không gửi)
+        public const string WorkflowVisibleSteps = "WORKFLOW_VISIBLE_STEPS"; // số bước giao dịch hiển thị (7, 10 hoặc 14; mặc định 14)
         public const string WorkflowSlaEnabled  = "WORKFLOW_SLA_ENABLED";  // true = bật hạn phản hồi (hiện hạn, nhắc quá hạn); false = tắt
         public const string WorkflowSlaHours    = "WORKFLOW_SLA_HOURS";    // hạn phản hồi từng bước, dạng "bước:giờ;..." ví dụ "2:48;3:120" (trống = không có hạn)
 
         // ── TRỢ LÝ AI ────────────────────────────────────────────────────────
         public const string AiChatRetentionDays = "AI_CHAT_RETENTION_DAYS"; // số ngày lưu hội thoại trợ lý AI, quá hạn tự xóa (0 = không tự xóa)
+        public const string AiChatSupportContact = "AI_CHAT_SUPPORT_CONTACT"; // đầu mối tiếp nhận, xử lý khi trợ lý AI trả lời sai (hiện trong khung chat; trống = không hiện)
 
         // ── TRANSLATION (site tiếng Anh) ─────────────────────────────────────
         public const string TranslationProvider        = "TRANSLATION_PROVIDER";        // haiku | sonnet | google
