@@ -49,6 +49,9 @@ namespace TechExchangeApp.Configuration
         public const string WorkflowSlaEnabled  = "WORKFLOW_SLA_ENABLED";  // true = bật hạn phản hồi (hiện hạn, nhắc quá hạn); false = tắt
         public const string WorkflowSlaHours    = "WORKFLOW_SLA_HOURS";    // hạn phản hồi từng bước, dạng "bước:giờ;..." ví dụ "2:48;3:120" (trống = không có hạn)
 
+        // ── TRỢ LÝ AI ────────────────────────────────────────────────────────
+        public const string AiChatRetentionDays = "AI_CHAT_RETENTION_DAYS"; // số ngày lưu hội thoại trợ lý AI, quá hạn tự xóa (0 = không tự xóa)
+
         // ── TRANSLATION (site tiếng Anh) ─────────────────────────────────────
         public const string TranslationProvider        = "TRANSLATION_PROVIDER";        // haiku | sonnet | google
         public const string TranslationAutoPublish     = "TRANSLATION_AUTO_PUBLISH";     // 1 = hiển thị auto ngay, 0 = cần duyệt

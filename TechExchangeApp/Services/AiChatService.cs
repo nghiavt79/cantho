@@ -458,8 +458,25 @@ namespace TechExchangeApp.Services
                 .Replace('Đ', 'd');
         }
 
+        private static readonly System.Text.RegularExpressions.Regex EmailPattern =
+            new(@"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static readonly System.Text.RegularExpressions.Regex PhonePattern =
+            new(@"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){8,10}(?!\d)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>
+        /// Che email, số điện thoại trong câu hỏi trước khi gửi cho dịch vụ AI bên ngoài (OpenAI).
+        /// Hội thoại lưu trong CSDL của Sàn vẫn giữ nguyên.
+        /// </summary>
+        public static string MaskPersonalInfo(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            text = EmailPattern.Replace(text, "[email]");
+            return PhonePattern.Replace(text, "[số điện thoại]");
+        }
+
         private static string BuildUserPrompt(string question, IReadOnlyList<AiKnowledgeItem> sources, string? interestText = null)
         {
+            question = MaskPersonalInfo(question);
             if (!string.IsNullOrEmpty(interestText))
                 question += Environment.NewLine + $"(Thông tin thêm về người hỏi: {interestText}.)";
 

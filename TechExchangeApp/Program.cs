@@ -314,6 +314,7 @@ builder.Services.AddScoped<TechExchangeApp.Services.ISupplierStoreService, TechE
 builder.Services.AddScoped<TechExchangeApp.Services.IEventService, TechExchangeApp.Services.EventService>();
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.EventReminderBackgroundService>();
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.WorkflowSlaReminderBackgroundService>();
+builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.AiChatRetentionBackgroundService>();
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.ProductWarningBackgroundService>();
 
 // --- Tài liệu API (HSMT 2.3, 2.4) — chỉ các endpoint /api/*, xem tại /swagger (cần quyền CMS) ---
