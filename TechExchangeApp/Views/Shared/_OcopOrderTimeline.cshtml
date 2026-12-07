@@ -1,0 +1,63 @@
+@* Lịch sử thao tác và khiếu nại / đổi trả của một đơn đặt mua — dùng chung trang người dùng và CMS (chỉ hiển thị). *@
+@model (List<TechExchangeApp.Entities.OcopOrderHistory> History, List<TechExchangeApp.Entities.OcopOrderComplaint> Complaints)
+@using TechExchangeApp.Entities
+@using TechExchangeApp.Services
+
+<h6 class="fw-bold mt-3 mb-2"><i class="fas fa-history me-1"></i> Lịch sử đơn</h6>
+@if (Model.History.Count == 0)
+{
+    <p class="text-muted small mb-0">Chưa có lịch sử (đơn tạo trước khi Sàn ghi lịch sử).</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered small mb-0">
+            <thead class="table-light">
+                <tr><th style="width:140px">Thời gian</th><th style="width:120px">Người thực hiện</th><th>Thao tác</th><th style="width:170px">Trạng thái</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model.History)
+                {
+                    <tr>
+                        <td>@h.NgayTao.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@h.VaiTro</td>
+                        <td>
+                            @h.HanhDong
+                            @if (!string.IsNullOrWhiteSpace(h.NoiDung)) { <div class="text-muted">@h.NoiDung</div> }
+                        </td>
+                        <td>
+                            @if (h.DenTrangThai.HasValue)
+                            {
+                                @if (h.TuTrangThai.HasValue) { <span>@OcopOrderLog.StatusText(h.TuTrangThai.Value) → </span> }
+                                <span class="badge @OcopOrderLog.StatusBadge(h.DenTrangThai.Value)">@OcopOrderLog.StatusText(h.DenTrangThai.Value)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.Complaints.Count > 0)
+{
+    <h6 class="fw-bold mt-3 mb-2"><i class="fas fa-exclamation-circle me-1"></i> Khiếu nại, đổi trả</h6>
+    @foreach (var c in Model.Complaints)
+    {
+        <div class="border rounded p-2 mb-2 small">
+            <div class="d-flex justify-content-between flex-wrap gap-1">
+                <strong>@OcopOrderComplaint.LoaiText(c.Loai) – @c.NgayTao.ToString("dd/MM/yyyy HH:mm")</strong>
+                <span class="badge @(c.TrangThai == OcopOrderComplaint.MoiGui ? "bg-warning text-dark" : c.TrangThai == OcopOrderComplaint.DaPhanHoi ? "bg-info" : "bg-secondary")">@OcopOrderComplaint.TrangThaiText(c.TrangThai)</span>
+            </div>
+            <div class="mt-1" style="white-space:pre-line">@c.NoiDung</div>
+            @if (!string.IsNullOrWhiteSpace(c.PhanHoi))
+            {
+                <div class="mt-2 p-2 bg-light rounded">
+                    <div class="text-muted">Phản hồi của @(c.VaiTroPhanHoi ?? "Nhà cung ứng") – @c.NgayPhanHoi?.ToString("dd/MM/yyyy HH:mm")</div>
+                    <div style="white-space:pre-line">@c.PhanHoi</div>
+                </div>
+            }
+            @if (c.NgayDong.HasValue) { <div class="text-muted mt-1">Đóng lúc @c.NgayDong.Value.ToString("dd/MM/yyyy HH:mm")</div> }
+        </div>
+    }
+}

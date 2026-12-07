@@ -21,6 +21,8 @@ namespace TechExchangeApp.ViewModel
         public decimal? GiaTriDon { get; set; }
         public int TrangThaiThanhToan { get; set; }
         public DateTime? NgayThanhToan { get; set; }
+        /// <summary>Đơn đang có khiếu nại / đổi trả chưa đóng.</summary>
+        public bool CoKhieuNaiMo { get; set; }
         public string MaDon => TechExchangeApp.Entities.OcopOrderRequest.FormatMaDon(Id, NgayTao);
     }
 }

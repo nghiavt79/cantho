@@ -1,0 +1,58 @@
+@model TechExchangeApp.Entities.OcopOrderRequest
+@using TechExchangeApp.Entities
+@using TechExchangeApp.Services
+@{
+    ViewData["Title"] = "Đơn " + Model.MaDon;
+    var product = ViewBag.Product as SanPhamCNTB;
+    var supplier = ViewBag.Supplier as NhaCungUng;
+    var history = (ViewBag.History as List<OcopOrderHistory>) ?? new();
+    var complaints = (ViewBag.Complaints as List<OcopOrderComplaint>) ?? new();
+    var open = complaints.FirstOrDefault(c => c.TrangThai != OcopOrderComplaint.DaDong);
+}
+
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-receipt me-1"></i> Đơn @Model.MaDon
+            <span class="badge @OcopOrderLog.StatusBadge(Model.StatusId) ms-1">@OcopOrderLog.StatusText(Model.StatusId)</span></h3>
+        <div class="card-tools"><a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left"></i> Danh sách</a></div>
+    </div>
+    <div class="card-body small">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div><span class="text-muted">Sản phẩm:</span> <strong>@product?.Name</strong> (ID @Model.ProductId)</div>
+                <div><span class="text-muted">Nhà cung ứng:</span> @supplier?.FullName @if (supplier != null) { <span class="text-muted">· @supplier.Phone</span> }</div>
+                <div><span class="text-muted">Giá tham khảo:</span> @(string.IsNullOrWhiteSpace(Model.GiaThamKhao) ? "Liên hệ báo giá" : Model.GiaThamKhao)</div>
+                <div><span class="text-muted">Số lượng:</span> @Model.SoLuong</div>
+                <div><span class="text-muted">Giá trị đơn:</span> @(Model.GiaTriDon.HasValue ? Model.GiaTriDon.Value.ToString("N0") + " đồng" : "Chưa xác định")
+                    – @(Model.TrangThaiThanhToan == 1 ? $"Đã thanh toán ({Model.NgayThanhToan:dd/MM/yyyy})" : "Chưa thanh toán")</div>
+            </div>
+            <div class="col-md-6">
+                <div><span class="text-muted">Người mua:</span> @Model.HoTen</div>
+                <div><span class="text-muted">Điện thoại:</span> @Model.DienThoai · <span class="text-muted">Email:</span> @Model.Email</div>
+                <div><span class="text-muted">Địa chỉ:</span> @Model.DiaChiGiao</div>
+                @if (!string.IsNullOrWhiteSpace(Model.GhiChu)) { <div><span class="text-muted">Ghi chú:</span> @Model.GhiChu</div> }
+                <div><span class="text-muted">Ngày gửi:</span> @Model.NgayTao.ToString("dd/MM/yyyy HH:mm")
+                    @if (Model.NgaySua.HasValue) { <span class="text-muted">· cập nhật @Model.NgaySua.Value.ToString("dd/MM/yyyy HH:mm")</span> }</div>
+            </div>
+        </div>
+
+        @if (open != null)
+        {
+            <div class="border border-warning rounded p-2 mt-3">
+                <strong>@OcopOrderComplaint.LoaiText(open.Loai) – @OcopOrderComplaint.TrangThaiText(open.TrangThai)</strong>
+                <div style="white-space:pre-line">@open.NoiDung</div>
+                <form asp-action="Reply" method="post" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="complaintId" value="@open.Id" />
+                    <textarea name="phanHoi" rows="3" maxlength="2000" class="form-control form-control-sm mb-2"
+                              placeholder="Phản hồi của Trung tâm (gửi cho người mua và nhà cung ứng)"></textarea>
+                    <button type="submit" class="btn btn-sm btn-primary">Gửi phản hồi</button>
+                    <button type="submit" name="dong" value="true" class="btn btn-sm btn-outline-secondary"
+                            onclick="return confirm('Đóng khiếu nại, đổi trả này? (phản hồi đã nhập, nếu có, sẽ gửi kèm)');">Phản hồi và đóng</button>
+                </form>
+            </div>
+        }
+
+        @await Html.PartialAsync("_OcopOrderTimeline", (history, complaints))
+    </div>
+</div>

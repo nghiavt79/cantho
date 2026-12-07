@@ -52,6 +52,8 @@
     </div>
 
     <div class="col-md-9 col-lg-10 user-portal-main">
+        @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success py-2">@ok</div> }
+        @if (TempData["ErrorMessage"] is string err) { <div class="alert alert-danger py-2">@err</div> }
         <div class="card shadow-sm">
             <div class="card-header bg-white">
                 <h5 class="mb-0"><i class="fas fa-paper-plane"></i> Yêu cầu đặt mua / quan tâm của tôi</h5>
@@ -96,9 +98,10 @@
                                         <td data-label="Giá tham khảo">@(string.IsNullOrWhiteSpace(order.GiaThamKhao) ? "Liên hệ báo giá" : order.GiaThamKhao)</td>
                                         <td data-label="Số lượng">@order.SoLuong</td>
                                         <td data-label="Địa chỉ liên hệ/giao nhận">@order.DiaChiGiao</td>
-                                        <td data-label="Trạng thái"><span class="badge @StatusBadge(order.StatusId)">@StatusText(order.StatusId)</span></td>
+                                        <td data-label="Trạng thái"><span class="badge @StatusBadge(order.StatusId)">@StatusText(order.StatusId)</span>@if (order.CoKhieuNaiMo) { <span class="badge bg-warning text-dark ms-1">Khiếu nại</span> }</td>
                                         <td data-label="Ngày gửi">@order.NgayTao.ToString("dd/MM/yyyy HH:mm")</td>
                                         <td data-label="Thao tác">
+                                            <a href="/OcopOrder/Details/@order.Id" class="btn btn-sm btn-outline-primary">Chi tiết</a>
                                             @if (order.StatusId == 1)
                                             {
                                                 <form asp-action="Cancel" method="post" class="d-inline" onsubmit="return confirm('Bạn chắc chắn muốn huỷ yêu cầu này?');">

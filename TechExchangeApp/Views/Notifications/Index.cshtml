@@ -10,7 +10,10 @@
     var isEn = TechExchangeApp.Helpers.LangHelper.IsEnglish(Context);
     var userId = int.Parse(UserManager.GetUserId(User)!);
     var sidebarData = await AccountService.GetSidebarDataAsync(userId);
-    var unreadCount = Model.Count(n => !n.IsRead);
+    var unreadCount = (int)(ViewBag.UnreadCount ?? 0);
+    var totalCount = (int)(ViewBag.TotalCount ?? Model.Count);
+    var curPage = (int)(ViewBag.Page ?? 1);
+    var totalPages = (int)(ViewBag.TotalPages ?? 1);
 }
 
 <div class="container-fluid py-4">
@@ -33,7 +36,7 @@
                             {
                                 <span class="badge bg-danger me-1">@unreadCount</span>
                             }
-                            @Html.Text("common.total") @Model.Count @Html.Text("notif.countSuffix")
+                            @Html.Text("common.total") @totalCount @Html.Text("notif.countSuffix")
                         </p>
                     </div>
                     @if (unreadCount > 0)
@@ -90,7 +93,7 @@
                                                         }
                                                         @if (!n.IsRead)
                                                         {
-                                                            <form asp-action="MarkRead" asp-route-id="@n.Id" method="post" class="d-inline">
+                                                            <form asp-action="MarkRead" asp-route-id="@n.Id" asp-route-page="@curPage" method="post" class="d-inline">
                                                                 @Html.AntiForgeryToken()
                                                                 <button type="submit" class="btn btn-sm btn-outline-secondary" title="@Html.Text("header.notify.markAllRead")">
                                                                     <i class="bi bi-check2"></i>
@@ -114,6 +117,34 @@
                         }
                     </div>
                 </div>
+
+                @if (totalPages > 1)
+                {
+                    var from = Math.Max(1, curPage - 2);
+                    var to = Math.Min(totalPages, curPage + 2);
+                    <nav class="mt-3" aria-label="pagination">
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="?page=1" aria-label="First"><i class="bi bi-chevron-double-left"></i></a>
+                            </li>
+                            <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="?page=@(curPage - 1)" aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @for (var p = from; p <= to; p++)
+                            {
+                                <li class="page-item @(p == curPage ? "active" : "")">
+                                    <a class="page-link" href="?page=@p">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" href="?page=@(curPage + 1)" aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                            <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" href="?page=@totalPages" aria-label="Last"><i class="bi bi-chevron-double-right"></i></a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
 
             </div>
         </div><!-- End Main Content -->

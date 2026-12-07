@@ -1,0 +1,178 @@
+@using TechExchangeApp.Interfaces
+@using Microsoft.AspNetCore.Identity
+@using TechExchangeApp.Entities
+@using TechExchangeApp.Services
+@inject IAccountService AccountService
+@inject UserManager<ApplicationUser> UserManager
+
+@model TechExchangeApp.Entities.OcopOrderRequest
+
+@{
+    ViewData["Title"] = "Chi tiết đơn " + Model.MaDon;
+    ViewData["AuthWorkspace"] = true;
+
+    var userId = int.Parse(UserManager.GetUserId(User)!);
+    var sidebarData = await AccountService.GetSidebarDataAsync(userId);
+
+    var isBuyer = ViewBag.IsBuyer == true;
+    var isSupplier = ViewBag.IsSupplier == true;
+    var product = ViewBag.Product as SanPhamCNTB;
+    var supplier = ViewBag.Supplier as NhaCungUng;
+    var history = (ViewBag.History as List<OcopOrderHistory>) ?? new();
+    var complaints = (ViewBag.Complaints as List<OcopOrderComplaint>) ?? new();
+    var openComplaint = complaints.FirstOrDefault(c => c.TrangThai != OcopOrderComplaint.DaDong);
+    var canComplain = isBuyer && openComplaint == null && (Model.StatusId == OcopOrderLog.DaXacNhan || Model.StatusId == OcopOrderLog.HoanTat);
+}
+
+<div class="container-fluid py-4 user-portal">
+  <div class="row">
+    <div class="col-md-3 col-lg-2">
+      @await Html.PartialAsync("_AccountSidebar", sidebarData)
+    </div>
+
+    <div class="col-md-9 col-lg-10 user-portal-main">
+        @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success py-2">@ok</div> }
+        @if (TempData["ErrorMessage"] is string err) { <div class="alert alert-danger py-2">@err</div> }
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0"><i class="fas fa-receipt"></i> Đơn @Model.MaDon</h5>
+                <div>
+                    <span class="badge @OcopOrderLog.StatusBadge(Model.StatusId)">@OcopOrderLog.StatusText(Model.StatusId)</span>
+                    <a href="@(isSupplier ? "/OcopOrder/Manage" : "/OcopOrder/Index")" class="btn btn-sm btn-outline-secondary ms-2"><i class="fas fa-arrow-left"></i> Danh sách</a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 small">
+                    <div class="col-md-6">
+                        <div><span class="text-muted">Sản phẩm:</span> <strong>@product?.Name</strong></div>
+                        <div><span class="text-muted">Nhà cung ứng:</span> @supplier?.FullName</div>
+                        <div><span class="text-muted">Giá tham khảo:</span> @(string.IsNullOrWhiteSpace(Model.GiaThamKhao) ? "Liên hệ báo giá" : Model.GiaThamKhao)</div>
+                        <div><span class="text-muted">Số lượng:</span> @Model.SoLuong</div>
+                        <div><span class="text-muted">Ngày gửi:</span> @Model.NgayTao.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><span class="text-muted">Người mua:</span> @Model.HoTen</div>
+                        <div><span class="text-muted">Điện thoại:</span> @Model.DienThoai</div>
+                        <div><span class="text-muted">Email:</span> @Model.Email</div>
+                        <div><span class="text-muted">Địa chỉ liên hệ/giao nhận:</span> @Model.DiaChiGiao</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.GhiChu)) { <div><span class="text-muted">Ghi chú:</span> @Model.GhiChu</div> }
+                        <div><span class="text-muted">Giá trị đơn:</span> @(Model.GiaTriDon.HasValue ? Model.GiaTriDon.Value.ToString("N0") + " đồng" : "Chưa xác định")
+                            – @(Model.TrangThaiThanhToan == 1 ? $"Đã thanh toán ({Model.NgayThanhToan:dd/MM/yyyy})" : "Chưa thanh toán")</div>
+                    </div>
+                </div>
+
+                @* ── Thao tác của nhà cung ứng ── *@
+                @if (isSupplier && Model.StatusId != OcopOrderLog.DaHuy)
+                {
+                    <hr />
+                    <div class="d-flex flex-wrap gap-2 align-items-start">
+                        @if (Model.StatusId == OcopOrderLog.MoiGui || Model.StatusId == OcopOrderLog.DaXacNhan)
+                        {
+                            <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="returnTo" value="details" />
+                                <input type="hidden" name="statusId" value="@(Model.StatusId == OcopOrderLog.MoiGui ? OcopOrderLog.DaXacNhan : OcopOrderLog.HoanTat)" />
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    @(Model.StatusId == OcopOrderLog.MoiGui ? "Đã liên hệ/xác nhận" : "Đánh dấu hoàn tất")
+                                </button>
+                            </form>
+                            <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="returnTo" value="details" />
+                                <input type="hidden" name="statusId" value="@OcopOrderLog.DaHuy" />
+                                <input type="text" name="lyDo" class="form-control form-control-sm" style="width:260px" placeholder="Lý do hủy (bắt buộc)" required maxlength="500" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Hủy đơn này?');">Hủy đơn</button>
+                            </form>
+                        }
+                        <form asp-action="UpdatePayment" method="post" class="d-flex flex-wrap gap-1 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="returnTo" value="details" />
+                            <input type="number" name="giaTriDon" min="0" step="1000" value="@(Model.GiaTriDon?.ToString("0"))" class="form-control form-control-sm" style="width:150px" placeholder="Giá trị (đồng)" />
+                            <label class="small mb-0"><input type="checkbox" name="daThanhToan" value="true" @(Model.TrangThaiThanhToan == 1 ? "checked" : "") /> Đã thanh toán</label>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Lưu giá trị, thanh toán</button>
+                        </form>
+                    </div>
+                }
+
+                @* ── Thao tác của người mua ── *@
+                @if (isBuyer && Model.StatusId == OcopOrderLog.MoiGui)
+                {
+                    <hr />
+                    <form asp-action="Cancel" method="post" class="d-flex gap-1">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnTo" value="details" />
+                        <input type="text" name="lyDo" class="form-control form-control-sm" style="width:260px" placeholder="Lý do hủy (không bắt buộc)" maxlength="500" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn chắc chắn muốn hủy yêu cầu này?');">Hủy yêu cầu</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        @* ── Khiếu nại, đổi trả ── *@
+        @if (canComplain)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white"><strong><i class="fas fa-exclamation-circle"></i> Gửi khiếu nại hoặc yêu cầu đổi trả</strong></div>
+                <div class="card-body">
+                    <form asp-action="Complain" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="mb-2">
+                            <label class="me-3"><input type="radio" name="loai" value="@OcopOrderComplaint.LoaiKhieuNai" checked /> Khiếu nại</label>
+                            <label><input type="radio" name="loai" value="@OcopOrderComplaint.LoaiDoiTra" /> Yêu cầu đổi trả</label>
+                        </div>
+                        <textarea name="noiDung" class="form-control form-control-sm mb-2" rows="3" maxlength="2000" required minlength="10"
+                                  placeholder="Mô tả vấn đề: sản phẩm, số lượng, tình trạng, mong muốn xử lý..."></textarea>
+                        <button type="submit" class="btn btn-sm btn-warning">Gửi</button>
+                        <span class="small text-muted ms-2">Nhà cung ứng và Trung tâm (Sàn) nhận được thông báo.</span>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (openComplaint != null && (isSupplier || isBuyer))
+        {
+            <div class="card shadow-sm mb-3 border-warning">
+                <div class="card-header bg-white"><strong>@OcopOrderComplaint.LoaiText(openComplaint.Loai) đang xử lý</strong></div>
+                <div class="card-body small">
+                    <div style="white-space:pre-line">@openComplaint.NoiDung</div>
+                    @if (isSupplier)
+                    {
+                        <form asp-action="ReplyComplaint" method="post" class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="complaintId" value="@openComplaint.Id" />
+                            <textarea name="phanHoi" class="form-control form-control-sm mb-2" rows="3" maxlength="2000" required
+                                      placeholder="Phản hồi khách hàng: hướng xử lý, đổi hàng, hoàn tiền...">@openComplaint.PhanHoi</textarea>
+                            <button type="submit" class="btn btn-sm btn-primary">@(openComplaint.PhanHoi == null ? "Gửi phản hồi" : "Cập nhật phản hồi")</button>
+                        </form>
+                    }
+                    @if (isBuyer && openComplaint.TrangThai == OcopOrderComplaint.DaPhanHoi)
+                    {
+                        <form asp-action="CloseComplaint" method="post" class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="complaintId" value="@openComplaint.Id" />
+                            <button type="submit" class="btn btn-sm btn-success">Đã giải quyết, đóng</button>
+                            <span class="text-muted ms-2">Chưa đồng ý với phản hồi? Liên hệ Sàn qua mục Yêu cầu Sàn hỗ trợ.</span>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                @await Html.PartialAsync("_OcopOrderTimeline", (history, complaints))
+            </div>
+        </div>
+    </div>
+  </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/user-portal.css" asp-append-version="true" />
+}

@@ -19,24 +19,38 @@ namespace TechExchangeApp.Controllers
             _userManager = userManager;
         }
 
-        // GET /Notifications
-        public async Task<IActionResult> Index()
+        private const int PageSize = 20;
+
+        // GET /Notifications?page=2
+        public async Task<IActionResult> Index(int page = 1)
         {
             var userId = _userManager.GetUserId(User);
             if (string.IsNullOrEmpty(userId)) return RedirectToAction("Login", "Account");
 
-            var notifications = await _context.Notifications
-                .Where(n => n.UserId == userId && n.Status == 1) // 1 = Success
+            var query = _context.Notifications
+                .Where(n => n.UserId == userId && n.Status == 1); // 1 = Success
+
+            var totalCount = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            var notifications = await query
                 .OrderByDescending(n => n.CreatedDate)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
                 .ToListAsync();
 
+            ViewBag.TotalCount = totalCount;
+            ViewBag.UnreadCount = await query.CountAsync(n => !n.IsRead);
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
             return View(notifications);
         }
 
         // POST /Notifications/MarkRead/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> MarkRead(int id)
+        public async Task<IActionResult> MarkRead(int id, int page = 1)
         {
             var userId = _userManager.GetUserId(User);
             var n = await _context.Notifications
@@ -47,7 +61,7 @@ namespace TechExchangeApp.Controllers
                 n.ReadDate = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
             }
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { page });
         }
 
         // POST /Notifications/MarkAllRead
