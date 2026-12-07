@@ -19,6 +19,7 @@ namespace TechExchangeApp.Controllers
         private readonly Interfaces.IESignGateway _eSignGateway;
         private readonly Configuration.WorkflowOptions _workflowOptions;
         private readonly IWebHostEnvironment _env;
+        private readonly Services.IWorkflowSlaService _sla;
 
         public ProjectController(
             AppDbContext context,
@@ -26,8 +27,10 @@ namespace TechExchangeApp.Controllers
             Services.IWorkflowService workflowService,
             Interfaces.IESignGateway eSignGateway,
             Microsoft.Extensions.Options.IOptions<Configuration.WorkflowOptions> workflowOptions,
-            IWebHostEnvironment env)
+            IWebHostEnvironment env,
+            Services.IWorkflowSlaService sla)
         {
+            _sla = sla;
             _context = context;
             _userManager = userManager;
             _workflowService = workflowService;
@@ -227,6 +230,9 @@ namespace TechExchangeApp.Controllers
 
             // Mark current step
             steps[currentStep - 1].IsCurrent = true;
+
+            // Hạn phản hồi của bước đang chờ (tham số WORKFLOW_SLA_HOURS); null nếu bước không có hạn hoặc hồ sơ đã xong
+            ViewBag.StepDeadline = (await _sla.GetDeadlinesAsync(new[] { id.Value }, DateTime.Now)).GetValueOrDefault(id.Value);
 
             // Calculate progress
             var completedCount = statuses.Values.Count(s => s > 0);

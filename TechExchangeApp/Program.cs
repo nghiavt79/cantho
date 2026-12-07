@@ -103,6 +103,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<TechExchangeApp.Services.Navigation.IHeaderMenuService, TechExchangeApp.Services.Navigation.HeaderMenuService>();
 builder.Services.AddScoped<TechExchangeApp.Services.Localization.IUiTextService, TechExchangeApp.Services.Localization.UiTextService>();
 builder.Services.AddScoped<TechExchangeApp.Services.IWorkflowService, TechExchangeApp.Services.WorkflowService>();
+builder.Services.AddScoped<TechExchangeApp.Services.IWorkflowSlaService, TechExchangeApp.Services.WorkflowSlaService>();
 builder.Services.AddScoped<TechExchangeApp.Services.INotificationQueueService, TechExchangeApp.Services.NotificationQueueService>();
 
 // Cho phÃ©p láº¥y HttpContext trong Razor
@@ -312,6 +313,7 @@ builder.Services.AddScoped<TechExchangeApp.Services.ISupplierStoreService, TechE
 // --- Sự kiện: đăng ký, nhắc lịch, gian hàng (HSMT Đợt 3) ---
 builder.Services.AddScoped<TechExchangeApp.Services.IEventService, TechExchangeApp.Services.EventService>();
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.EventReminderBackgroundService>();
+builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.WorkflowSlaReminderBackgroundService>();
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.ProductWarningBackgroundService>();
 
 // --- Tài liệu API (HSMT 2.3, 2.4) — chỉ các endpoint /api/*, xem tại /swagger (cần quyền CMS) ---

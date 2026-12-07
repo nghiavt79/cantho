@@ -15,14 +15,17 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly INotificationQueueService _notificationService;
+        private readonly IWorkflowSlaService _sla;
         private const string LogFunctionName = "Projects";
         private static readonly string[] LogFunctionAliases = { "Dự án" };
 
         public ProjectsAdminController(
             AppDbContext context,
             IConfiguration configuration,
-            INotificationQueueService notificationService)
+            INotificationQueueService notificationService,
+            IWorkflowSlaService sla)
         {
+            _sla = sla;
             _context = context;
             _configuration = configuration;
             _notificationService = notificationService;
@@ -42,8 +45,10 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         public async Task<IActionResult> Index(
             string? search,
             string? sortBy, string? sortDir,
-            int page = 1, int pageSize = 15)
+            int page = 1, int pageSize = 15,
+            bool overdue = false)
         {
+            var now = DateTime.Now;
             // Base query — just projects
             var query = _context.Projects.AsNoTracking().AsQueryable();
 
@@ -60,6 +65,15 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                         _context.Users.Any(u => u.Id == m.UserId && u.FullName != null && u.FullName.ToLower().Contains(s))) ||
                     _context.RFQInvitations.Any(i => i.ProjectId == p.Id && i.IsActive &&
                         _context.Users.Any(u => u.Id == i.SellerId && u.FullName != null && u.FullName.ToLower().Contains(s))));
+            }
+
+            // Lọc hồ sơ quá hạn phản hồi (tham số WORKFLOW_SLA_HOURS)
+            if (overdue)
+            {
+                var candidateIds = await query.Select(p => p.Id).ToListAsync();
+                var overdueIds = (await _sla.GetDeadlinesAsync(candidateIds, now))
+                    .Where(d => d.Value.IsOverdue).Select(d => d.Key).ToList();
+                query = query.Where(p => overdueIds.Contains(p.Id));
             }
 
             var totalCount = await query.CountAsync();
@@ -104,6 +118,8 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 .Join(_context.Users.AsNoTracking(), i => i.SellerId, u => u.Id,
                     (i, u) => new { i.ProjectId, u.FullName })
                 .ToListAsync();
+
+            var deadlines = await _sla.GetDeadlinesAsync(pageIds, now);
 
             // Build view models
             var items = rawList.Select(p =>
@@ -171,11 +187,13 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                     BuyerNames = buyers,
                     SellerNames = sellers,
                     Consultants = consultants,
-                    CreatedDate = p.CreatedDate
+                    CreatedDate = p.CreatedDate,
+                    Deadline = deadlines.GetValueOrDefault(p.Id)
                 };
             }).ToList();
 
             ViewBag.Search = search;
+            ViewBag.Overdue = overdue;
             ViewBag.SortBy = sortBy;
             ViewBag.SortDir = sortDir;
             ViewBag.Page = page;
@@ -500,6 +518,8 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         public List<string> SellerNames { get; set; } = new();
         public List<ConsultantInfo> Consultants { get; set; } = new();
         public DateTime CreatedDate { get; set; }
+        /// <summary>Hạn phản hồi bước đang chờ; null nếu bước không có hạn hoặc hồ sơ đã xong.</summary>
+        public StepDeadline? Deadline { get; set; }
     }
 
     public class ConsultantInfo

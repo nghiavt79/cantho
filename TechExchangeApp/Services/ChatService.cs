@@ -342,7 +342,7 @@ namespace TechExchangeApp.Services
                 {
                     await _notifQueue.QueueAsync(
                         recipientInt, conv.ProjectId, title, content,
-                        NotificationChannel.Email, url);
+                        NotificationChannel.Email, url, copyToAdmins: false);
                 }
             }
             catch { /* non-critical */ }
@@ -613,7 +613,7 @@ namespace TechExchangeApp.Services
                 {
                     await _notifQueue.QueueAsync(staffUserId!.Value, projectId, "Yêu cầu tư vấn mới",
                         $"Có yêu cầu tư vấn mới cho hồ sơ: {projectName}",
-                        NotificationChannel.Email, $"/cms/SupportRequestsAdmin/Thread/{ticket.Id}");
+                        NotificationChannel.Email, $"/cms/SupportRequestsAdmin/Thread/{ticket.Id}", copyToAdmins: false);
                 }
                 catch { /* non-critical */ }
             }
@@ -656,7 +656,7 @@ namespace TechExchangeApp.Services
                         {
                             await _notifQueue.QueueAsync(sId, projectId, "Tin nhắn hỗ trợ mới",
                                 "Có tin nhắn mới trong yêu cầu hỗ trợ dự án.",
-                                NotificationChannel.Email, $"/cms/SupportRequestsAdmin/Thread/{existing.Id}");
+                                NotificationChannel.Email, $"/cms/SupportRequestsAdmin/Thread/{existing.Id}", copyToAdmins: false);
                         }
                         catch { /* non-critical */ }
                     }
@@ -734,7 +734,7 @@ namespace TechExchangeApp.Services
                 {
                     await _notifQueue.QueueAsync(staffUserId!.Value, projectId, "Yêu cầu hỗ trợ mới",
                         $"Có yêu cầu hỗ trợ mới cho dự án: {projectName}",
-                        NotificationChannel.Email, "/cms/SupportRequestsAdmin");
+                        NotificationChannel.Email, "/cms/SupportRequestsAdmin", copyToAdmins: false);
                 }
                 catch { /* non-critical */ }
             }
@@ -847,7 +847,7 @@ WHERE Id = {conversationId} AND ConversationType = 2 AND SupportStatus = 1 AND A
                 {
                     await _notifQueue.QueueAsync(requesterInt, conv.ProjectId, "Phản hồi hỗ trợ/tư vấn từ Trung tâm",
                         "Trung tâm vừa phản hồi yêu cầu hỗ trợ/tư vấn của bạn.",
-                        NotificationChannel.Email, $"/chat/{conversationId}");
+                        NotificationChannel.Email, $"/chat/{conversationId}", copyToAdmins: false);
                 }
                 catch { /* non-critical */ }
             }

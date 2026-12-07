@@ -44,6 +44,11 @@ namespace TechExchangeApp.Configuration
         public const string NotificationEnableEmail     = "NOTIFICATION_ENABLE_EMAIL";
         public const string NotificationEnableSms       = "NOTIFICATION_ENABLE_SMS";
 
+        // ── QUY TRÌNH GIAO DỊCH ──────────────────────────────────────────────
+        public const string WorkflowAdminEmails = "WORKFLOW_ADMIN_EMAILS"; // email admin nhận bản sao thông báo các bước, cách nhau bằng ; (trống = không gửi)
+        public const string WorkflowSlaEnabled  = "WORKFLOW_SLA_ENABLED";  // true = bật hạn phản hồi (hiện hạn, nhắc quá hạn); false = tắt
+        public const string WorkflowSlaHours    = "WORKFLOW_SLA_HOURS";    // hạn phản hồi từng bước, dạng "bước:giờ;..." ví dụ "2:48;3:120" (trống = không có hạn)
+
         // ── TRANSLATION (site tiếng Anh) ─────────────────────────────────────
         public const string TranslationProvider        = "TRANSLATION_PROVIDER";        // haiku | sonnet | google
         public const string TranslationAutoPublish     = "TRANSLATION_AUTO_PUBLISH";     // 1 = hiển thị auto ngay, 0 = cần duyệt

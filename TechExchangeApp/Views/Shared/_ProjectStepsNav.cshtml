@@ -36,6 +36,13 @@
                         <i class="fas fa-list-check" aria-hidden="true"></i>@completedCount/@totalVisible @Html.Text("proj.nav.stepsSuffix")
                     </span>
                     <span class="tx-workflow-chip tx-workflow-chip-percent">@progressPercent%</span>
+                    @if (ViewBag.StepDeadline is TechExchangeApp.Services.StepDeadline sla)
+                    {
+                        <span class="tx-workflow-chip @(sla.IsOverdue ? "bg-danger text-white" : "")"
+                              title="@string.Format(Html.Text("proj.nav.slaHint"), sla.SlaHours, sla.StartedAt.ToString("dd/MM/yyyy HH:mm"))">
+                            <i class="fas fa-clock" aria-hidden="true"></i>@string.Format(Html.Text("proj.nav.slaDue"), sla.StepNumber, sla.DueAt.ToString("dd/MM/yyyy HH:mm"))@if (sla.IsOverdue) {<strong class="ms-1">@Html.Text("proj.nav.slaOverdue")</strong>}
+                        </span>
+                    }
                 </div>
             </div>
 

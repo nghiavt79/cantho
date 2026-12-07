@@ -66,6 +66,14 @@
                             <span class="badge bg-info">Bước @p.CurrentStep</span>
                             <div class="small fw-semibold mt-1">@p.CurrentStepName</div>
                         }
+                        @if (p.Deadline != null)
+                        {
+                            <div class="small mt-1 @(p.Deadline.IsOverdue ? "text-danger fw-bold" : "text-muted")"
+                                 title="Hạn @p.Deadline.SlaHours giờ, tính từ @p.Deadline.StartedAt.ToString("dd/MM/yyyy HH:mm")">
+                                <i class="fas fa-clock me-1"></i>Hạn bước @p.Deadline.StepNumber: @p.Deadline.DueAt.ToString("dd/MM HH:mm")
+                                @if (p.Deadline.IsOverdue) { <span class="badge bg-danger ms-1">Quá hạn</span> }
+                            </div>
+                        }
                         else
                         {
                             <span class="badge bg-secondary">Chưa bắt đầu</span>
