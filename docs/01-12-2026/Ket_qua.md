@@ -18,7 +18,7 @@ Gói: `D:\2026\CanTho\deploy-mekongx-2026-12-02.zip` – **đã lên mekongx.vn 
 | L06 | Form liên hệ thêm ô đồng ý xử lý dữ liệu, kiểm cả phía máy chủ | Đạt: không tích ô thì không gửi được |
 | L13 | Sinh tự động /robots.txt và /sitemap.xml | Đạt: sitemap 4.482 đường dẫn, mẫu thử trả 200 |
 | L16 | Sản phẩm 0 đánh giá hiện sao xám; chữ gợi ý và hộp báo cáo vi phạm có dấu (bản EN có tiếng Anh) | Đạt |
-| L21 | Đổi nhãn "Đã xác thực nguồn gốc" → "Thông tin truy xuất nguồn gốc"; bỏ lời hứa "ngày đóng gói" – phần 3 script | Đạt |
+| L21 | Đổi nhãn "Đã xác thực nguồn gốc" → "Thông tin truy xuất nguồn gốc"; bỏ lời hứa "ngày đóng gói" – phần 3 script | Đạt. Bổ sung 07/12: /ocop còn hứa "xác thực chứng nhận chất lượng", "Đối chiếu chứng nhận OCOP, VietGAP" → đổi lời câu giới thiệu và bước 3 ("Kết nối đơn vị sản xuất"), script `Scripts/sua-loi-hua-chung-nhan-ocop.sql` (chạy với `-f 65001`, khởi động lại ứng dụng); đã chạy local, **chưa chạy trên mekongx** |
 | L22 | Chân trang hiện cơ quan chủ quản, đơn vị quản lý, người chịu trách nhiệm, giấy phép (sửa trong CMS > Tham số, nhóm GIAO DIEN) | Đạt (2 dòng đầu đã điền sẵn, 2 dòng sau chờ thông tin) |
 | L17 | Bảng giá nhiều gói (vd MISA eShop): trên điện thoại mỗi gói thành một thẻ (tên gói, mô tả, giá); máy tính giữ dạng bảng | Đạt (giả lập màn hình 375px) |
 | L18 | Trang tin, diễn đàn ghi ngày theo ngày/tháng/năm (trước là tháng/ngày/năm) | Đạt: /tin-su-kien ghi 18/07/2026 |
