@@ -1,11 +1,11 @@
 /*
-    AD01, AD02 – Dọn dữ liệu sinh ra từ kiểm thử bảo mật (MobiFone 05–15/10/2026) và tài khoản thử.
+    AD01, AD02 – Dọn dữ liệu sinh ra từ kiểm thử bảo mật (16–19/09/2026 và 05–15/10/2026) và tài khoản thử.
     Chạy: sqlcmd ... -f 65001 -I -b -s "|" -W -i don-du-lieu-kiem-thu-ad01-ad02.sql -o ket-qua.txt
 
     MẶC ĐỊNH @ThucHien = 0: CHỈ THỐNG KÊ, không sửa gì. Gửi ket-qua.txt để Trung tâm duyệt danh sách.
     Đặt @ThucHien = 1 (sau khi Trung tâm duyệt) thì:
-      1. Sao lưu vào bảng *_Backup_AD01_<yyyyMMdd> (Feedback, OcopOrderRequests và lịch sử/khiếu nại kèm theo).
-      2. Xóa đơn đặt mua và phản hồi tạo trong đợt kiểm thử (05–15/10/2026), hoặc có email công cụ quét
+      1. Sao lưu vào bảng *_Backup_AD01_<yyyyMMdd_HHmm> (Feedback, OcopOrderRequests và lịch sử/khiếu nại kèm theo).
+      2. Xóa đơn đặt mua và phản hồi tạo trong đợt kiểm thử (16–19/09 và 05–15/10/2026), hoặc có email công cụ quét
          (burpcollaborator, oastify, interact.sh) ở bất kỳ ngày nào.
       3. KHÓA (không xóa) tài khoản thử theo danh sách mẫu tên bên dưới; ghi lý do khóa.
     Chạy lại nhiều lần không sao.
@@ -16,12 +16,14 @@ SET NOCOUNT ON;
 DECLARE @ThucHien BIT = 0;
 DECLARE @Tu  DATETIME = '2026-10-05';
 DECLARE @Den DATETIME = '2026-10-16';   -- hết ngày 15/10
-DECLARE @Ngay NVARCHAR(8) = CONVERT(NVARCHAR(8), GETDATE(), 112);
+DECLARE @Tu2  DATETIME = '2026-09-16';  -- đợt quét 16–19/09/2026
+DECLARE @Den2 DATETIME = '2026-09-20';
+DECLARE @Ngay NVARCHAR(20) = FORMAT(GETDATE(), 'yyyyMMdd_HHmm');
 
 -- ===== 1. Đơn đặt mua (AD01) =====
 IF OBJECT_ID('tempdb..#Don') IS NOT NULL DROP TABLE #Don;
 SELECT Id INTO #Don FROM dbo.OcopOrderRequests
-WHERE (NgayTao >= @Tu AND NgayTao < @Den)
+WHERE (NgayTao >= @Tu AND NgayTao < @Den) OR (NgayTao >= @Tu2 AND NgayTao < @Den2)
    OR Email LIKE '%burpcollaborator%' OR Email LIKE '%oastify%' OR Email LIKE '%interact.sh%';
 
 PRINT N'--- AD01: Đơn đặt mua ---';
@@ -36,7 +38,7 @@ FROM dbo.OcopOrderRequests WHERE Id NOT IN (SELECT Id FROM #Don) ORDER BY NgayTa
 -- ===== 2. Phản hồi (AD01) =====
 IF OBJECT_ID('tempdb..#PH') IS NOT NULL DROP TABLE #PH;
 SELECT Id INTO #PH FROM dbo.Feedback
-WHERE (Created >= @Tu AND Created < @Den)
+WHERE (Created >= @Tu AND Created < @Den) OR (Created >= @Tu2 AND Created < @Den2)
    OR Email LIKE '%burpcollaborator%' OR Email LIKE '%oastify%' OR Email LIKE '%interact.sh%';
 
 PRINT N'--- AD01: Phản hồi ---';
@@ -78,8 +80,13 @@ IF OBJECT_ID('dbo.OcopOrderHistories') IS NOT NULL
     SET @sql += N' SELECT * INTO dbo.OcopOrderHistories_Backup_AD01_' + @Ngay + N' FROM dbo.OcopOrderHistories WHERE OrderId IN (SELECT Id FROM #Don);';
 IF OBJECT_ID('dbo.OcopOrderComplaints') IS NOT NULL
     SET @sql += N' SELECT * INTO dbo.OcopOrderComplaints_Backup_AD01_' + @Ngay + N' FROM dbo.OcopOrderComplaints WHERE OrderId IN (SELECT Id FROM #Don);';
-IF OBJECT_ID('dbo.OcopOrderRequests_Backup_AD01_' + @Ngay) IS NULL
-    EXEC sp_executesql @sql;
+IF OBJECT_ID('dbo.OcopOrderRequests_Backup_AD01_' + @Ngay) IS NOT NULL
+BEGIN
+    ROLLBACK;
+    RAISERROR(N'Bảng sao lưu cùng phút đã có, chờ 1 phút rồi chạy lại.', 16, 1);
+    RETURN;
+END
+EXEC sp_executesql @sql;
 
 IF OBJECT_ID('dbo.OcopOrderHistories') IS NOT NULL
     EXEC(N'DELETE FROM dbo.OcopOrderHistories WHERE OrderId IN (SELECT Id FROM #Don);');
