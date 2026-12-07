@@ -53,7 +53,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             DateTime? lastLoginFrom, DateTime? lastLoginTo,
             DateTime? createdFrom, DateTime? createdTo,
             int? siteId, string? sortBy, string? sortDir,
-            int page = 1, int pageSize = 15)
+            int page = 1, int pageSize = 15, string? vaiTro = null)
         {
             // Default to current site if no filter specified
             if (!siteId.HasValue)
@@ -83,6 +83,22 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 query = query.Where(u => u.Created >= createdFrom.Value);
             if (createdTo.HasValue)
                 query = query.Where(u => u.Created <= createdTo.Value.AddDays(1));
+
+            // GA01: vai trò suy từ hồ sơ đã đăng ký: nhà cung ứng (NhaCungUng.UserId), chuyên gia (NhaTuVan.UserId);
+            // người mua = thành viên chưa có hồ sơ nào. Một người có thể vừa là nhà cung ứng vừa là chuyên gia.
+            var sellerIds = _context.NhaCungUngs.Where(n => n.UserId != null).Select(n => n.UserId!.Value);
+            var expertIds = _context.NhaTuVans.Where(n => n.UserId != null).Select(n => n.UserId!.Value);
+            ViewBag.CountSeller = await query.CountAsync(u => sellerIds.Contains(u.Id));
+            ViewBag.CountExpert = await query.CountAsync(u => expertIds.Contains(u.Id));
+            ViewBag.CountBuyer  = await query.CountAsync(u => !sellerIds.Contains(u.Id) && !expertIds.Contains(u.Id));
+            query = vaiTro switch
+            {
+                "nha-cung-ung" => query.Where(u => sellerIds.Contains(u.Id)),
+                "chuyen-gia"   => query.Where(u => expertIds.Contains(u.Id)),
+                "nguoi-mua"    => query.Where(u => !sellerIds.Contains(u.Id) && !expertIds.Contains(u.Id)),
+                _              => query
+            };
+            ViewBag.VaiTro = vaiTro;
 
             var totalCount = await query.CountAsync();
             var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);

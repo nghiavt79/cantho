@@ -103,22 +103,10 @@
                             }
                         </div>
 
-                        <table class="expert-detail-contact">
-                            <tbody>
-                                @if (!string.IsNullOrEmpty(Model.Phone))
-                                {
-                                    <tr><td><i class="fas fa-phone"></i>@Html.Text("expert.phoneShort")</td><td><a href="tel:@Model.Phone">@Model.Phone</a></td></tr>
-                                }
-                                @if (!string.IsNullOrEmpty(Model.Email))
-                                {
-                                    <tr><td><i class="fas fa-envelope"></i>Email</td><td><a href="mailto:@Model.Email">@Model.Email</a></td></tr>
-                                }
-                                @if (!string.IsNullOrEmpty(Model.DiaChi))
-                                {
-                                    <tr><td><i class="fas fa-map-marker-alt"></i>@Html.Text("expert.address")</td><td>@Model.DiaChi</td></tr>
-                                }
-                            </tbody>
-                        </table>
+                        @* GA09: không công khai điện thoại, email, địa chỉ, ngày sinh của chuyên gia; liên hệ qua Sàn *@
+                        <a class="btn btn-primary btn-sm mt-2" href="@(isEn ? $"{Html.MainDomain()}en/contact" : $"{Html.MainDomain()}lien-he")">
+                            <i class="fas fa-envelope"></i> @(isEn ? "Contact via the Exchange" : "Liên hệ qua Sàn")
+                        </a>
                     </div>
                 </div>
 
@@ -151,22 +139,6 @@
                                     @if (!string.IsNullOrEmpty(Model.ChucVu))
                                     {
                                         <tr><td>@Html.Text("expert.position")</td><td>@Model.ChucVu</td></tr>
-                                    }
-                                    @if (!string.IsNullOrEmpty(Model.Phone))
-                                    {
-                                        <tr><td>@Html.Text("expert.phone")</td><td><a href="tel:@Model.Phone">@Model.Phone</a></td></tr>
-                                    }
-                                    @if (!string.IsNullOrEmpty(Model.Email))
-                                    {
-                                        <tr><td>Email</td><td><a href="mailto:@Model.Email">@Model.Email</a></td></tr>
-                                    }
-                                    @if (!string.IsNullOrEmpty(Model.DiaChi))
-                                    {
-                                        <tr><td>@Html.Text("expert.address")</td><td>@Model.DiaChi</td></tr>
-                                    }
-                                    @if (!string.IsNullOrEmpty(Model.DateOfBirth))
-                                    {
-                                        <tr><td>@Html.Text("expert.birthDate")</td><td>@Model.DateOfBirth</td></tr>
                                     }
                                     @if (!string.IsNullOrEmpty(Model.MaDinhDanh))
                                     {

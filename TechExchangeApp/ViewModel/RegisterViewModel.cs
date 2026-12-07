@@ -5,6 +5,8 @@ namespace TechExchangeApp.ViewModel
     public class RegisterViewModel
     {
         [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập")]
+        // AD02: chỉ chữ không dấu, số và . _ - @ (chặn dấu nháy, ký tự HTML)
+        [RegularExpression(@"^\s*[A-Za-z0-9._@-]{3,50}\s*$", ErrorMessage = "Tên đăng nhập 3–50 ký tự, chỉ gồm chữ không dấu, số và các ký tự . _ - @")]
         public string UserName { get; set; } = null!;
 
         [Required(ErrorMessage = "Vui lòng nhập họ tên")]

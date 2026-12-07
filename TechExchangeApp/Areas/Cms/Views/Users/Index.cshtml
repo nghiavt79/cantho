@@ -105,6 +105,19 @@
                         <label class="btn btn-outline-danger" for="actNo"><i class="fas fa-ban me-1"></i>Inactive</label>
                     </div>
                 </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small mb-1 d-block">Vai trò <span class="text-muted fw-normal">(theo hồ sơ đã đăng ký; một người có thể có nhiều vai trò)</span></label>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <input type="radio" class="btn-check" name="vaiTro" id="vtAll" value="" checked autocomplete="off">
+                        <label class="btn btn-outline-secondary" for="vtAll">Tất cả</label>
+                        <input type="radio" class="btn-check" name="vaiTro" id="vtBuyer" value="nguoi-mua" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="vtBuyer">Người mua (@ViewBag.CountBuyer)</label>
+                        <input type="radio" class="btn-check" name="vaiTro" id="vtSeller" value="nha-cung-ung" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="vtSeller">Nhà cung ứng (@ViewBag.CountSeller)</label>
+                        <input type="radio" class="btn-check" name="vaiTro" id="vtExpert" value="chuyen-gia" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="vtExpert">Chuyên gia (@ViewBag.CountExpert)</label>
+                    </div>
+                </div>
             </div>
         </form>
     </div>
@@ -241,7 +254,7 @@ $(function(){
     $('#btnSearch').on('click', function() { loadUserList(1); });
 
     // Auto-search on radio toggle change
-    $('input[name="isAdmin"], input[name="isActivated"]').on('change', function() { loadUserList(1); });
+    $('input[name="isAdmin"], input[name="isActivated"], input[name="vaiTro"]').on('change', function() { loadUserList(1); });
     $('#selectSite').on('change', function() { loadUserList(1); });
 
     // Reset
