@@ -7,8 +7,8 @@
     var sourceSteps = Model.Where(s => s.IsVisible).ToList();
     // H01: bước không áp dụng (NDA) ẩn khỏi thanh tiến trình và không tính vào số bước
     var visibleSteps = sourceSteps.Where(s => s.StepNumber != 6 && !s.IsNotApplicable).ToList();
-    // Đếm theo đúng số bước quy trình; bước 5 và 6 chỉ gộp một dòng khi hiển thị
-    var totalVisible = sourceSteps.Count(s => !s.IsNotApplicable);
+    // Đếm theo số ô đang hiển thị (bước 5 và 6 gộp một ô) để khớp với số thứ tự trên ô
+    var totalVisible = visibleSteps.Count;
     bool IsDisplayStepCompleted(TechExchangeApp.ViewModel.ProjectStepNavVm step)
     {
         if (step.IsNotApplicable) return true;
@@ -17,7 +17,7 @@
         var legalReviewStep = sourceSteps.FirstOrDefault(s => s.StepNumber == 6);
         return step.StatusId > 0 && (legalReviewStep == null || legalReviewStep.StatusId > 0);
     }
-    var completedCount = sourceSteps.Count(s => !s.IsNotApplicable && s.StatusId > 0);
+    var completedCount = visibleSteps.Count(IsDisplayStepCompleted);
     var progressPercent = totalVisible > 0 ? (int)Math.Round((completedCount / (double)totalVisible) * 100) : 0;
     var isComplete = totalVisible > 0 && completedCount == totalVisible;
 }
@@ -56,8 +56,8 @@
                     var targetStep = step.StepNumber == 5 && relatedLegalStep != null && step.StatusId > 0 && relatedLegalStep.IsAccessible
                         ? relatedLegalStep
                         : step;
-                    var displayStepNumber = step.StepNumber;
-                    var displayStepName = step.StepNumber == 5 ? mergedStepName + " (5–6)" : step.StepName;
+                    // H01: không hiện số bước trên ô (✓ đã xong, chấm = đang làm, trống = chưa tới)
+                    var displayStepName = step.StepNumber == 5 ? mergedStepName : step.StepName;
                     var displayCurrent = step.IsCurrent || (relatedLegalStep?.IsCurrent == true);
                     var displayCompleted = IsDisplayStepCompleted(step);
                     var displayAccessible = step.IsAccessible || (relatedLegalStep?.IsAccessible == true);
@@ -85,7 +85,10 @@
                                     }
                                     else
                                     {
-                                        <span>@displayStepNumber.ToString("D2")</span>
+                                        @if (displayCurrent)
+                                        {
+                                            <i class="fas fa-circle" style="font-size:.5em" aria-hidden="true"></i>
+                                        }
                                     }
                                 </span>
                                 <span class="step-name tx-workflow-label">@displayStepName</span>
@@ -94,7 +97,7 @@
                         else
                         {
                             <span class="nav-link disabled tx-workflow-node-link @stepClass" aria-disabled="true">
-                                <span class="step-circle tx-workflow-node @badgeClass">@displayStepNumber.ToString("D2")</span>
+                                <span class="step-circle tx-workflow-node @badgeClass"></span>
                                 <span class="step-name tx-workflow-label">@displayStepName</span>
                             </span>
                         }
