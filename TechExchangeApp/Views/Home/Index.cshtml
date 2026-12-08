@@ -17,7 +17,8 @@
         <div class="container">
             <div class="home-v2-search-panel">
                 <div class="home-v2-search-tabs" role="tablist" aria-label="@Html.Text("home.search.groups")">
-                    <button class="active" type="button" data-search-type="Technology">@Html.Text("common.technology")</button>
+                    <button class="active" type="button" data-search-type="All">@Html.Text("common.all")</button>
+                    <button type="button" data-search-type="Technology">@Html.Text("common.technology")</button>
                     <button type="button" data-search-type="Equipment">@Html.Text("common.equipment")</button>
                     <button type="button" data-search-type="IntellectualProperty">@Html.Text("home.tab.ip")</button>
                     <button type="button" data-search-type="Ocop">@Html.Text("common.ocop")</button>
@@ -25,7 +26,7 @@
                     <button type="button" data-search-type="Expert">@Html.Text("common.experts")</button>
                 </div>
                 <form class="home-v2-search-form" action="@(isEn ? "/en/search" : "/Search")" method="get">
-                    <input type="hidden" name="type" value="Technology" id="homeSearchType">
+                    <input type="hidden" name="type" value="All" id="homeSearchType">
                     <input type="text" name="q" placeholder="@Html.Text("home.search.placeholder")" aria-label="@Html.Text("home.search.keyword")" data-voice-search>
                     <select name="field" aria-label="@Html.Text("home.search.field")">
                         <option value="">@Html.Text("common.allFields")</option>
@@ -42,7 +43,7 @@
                     <span>@Html.Text("home.search.popular")</span>
                     @foreach (var tag in Model.PopularTags)
                     {
-                        <a href="@(isEn ? "/en/search" : "/Search")?q=@Uri.EscapeDataString(tag.Value)&type=Technology">@tag.Label</a>
+                        <a href="@(isEn ? "/en/search" : "/Search")?q=@Uri.EscapeDataString(tag.Value)&type=All">@tag.Label</a>
                     }
                 </div>
             </div>
@@ -351,7 +352,7 @@
                     item.classList.remove('active');
                 });
                 button.classList.add('active');
-                document.getElementById('homeSearchType').value = button.dataset.searchType || 'Technology';
+                document.getElementById('homeSearchType').value = button.dataset.searchType || 'All';
             });
         });
 
