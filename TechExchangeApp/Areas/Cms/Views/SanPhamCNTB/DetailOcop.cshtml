@@ -42,6 +42,7 @@
                     <tbody>
                         <tr><td class="text-muted" style="width:180px;">Mã sản phẩm</td><td class="fw-semibold">@Model.Code</td></tr>
                         <tr><td class="text-muted">Mã truy xuất</td><td class="fw-semibold">@(Model.MaTruyXuat ?? "—")</td></tr>
+                        <tr><td class="text-muted">Link truy xuất (mã QR)</td><td>@if (!string.IsNullOrWhiteSpace(Model.QRCodeUrl)) { <a href="@Model.QRCodeUrl" target="_blank" rel="noopener">@Model.QRCodeUrl</a> } else { <span>Trang truy xuất của Sàn</span> }</td></tr>
                         <tr><td class="text-muted">Xuất xứ / Vùng nguyên liệu</td><td>@(Model.XuatXu ?? "—")</td></tr>
                         <tr><td class="text-muted">Đơn vị / HTX sản xuất</td><td>@(Model.HoTen ?? "—")</td></tr>
                         <tr><td class="text-muted">Địa chỉ</td><td>@(Model.DiaChi ?? "—")</td></tr>

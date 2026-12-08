@@ -72,6 +72,15 @@ namespace TechExchangeApp.Controllers
                 ? $"{_mainDomain}en/ocop/{ProductController.MakeURLFriendly(product.Name)}-{product.ID}"
                 : $"{_mainDomain}ocop/{ProductController.MakeURLFriendly(product.Name)}-{product.ID}";
 
+            // Link truy xuất do chủ sản phẩm cung cấp (sửa trên CMS) thì mã QR dẫn tới link đó.
+            // Bản tiếng Anh chưa có link riêng thì dùng link của bản tiếng Việt gốc.
+            var customTraceUrl = product.QRCodeUrl;
+            if (string.IsNullOrWhiteSpace(customTraceUrl) && product.OriginalId.HasValue)
+                customTraceUrl = await _context.SanPhamCNTBs.AsNoTracking()
+                    .Where(x => x.ID == product.OriginalId.Value)
+                    .Select(x => x.QRCodeUrl).FirstOrDefaultAsync();
+            if (!string.IsNullOrWhiteSpace(customTraceUrl)) traceUrl = customTraceUrl.Trim();
+
             // Cùng ngôn ngữ với trang đang xem, IsHot xếp trước — nhất quán với listing.
             var relatedProducts = await _context.SanPhamCNTBs.AsNoTracking()
                 .Where(x => x.ProductType == OcopProductType && x.LanguageId == langId

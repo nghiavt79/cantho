@@ -594,6 +594,8 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             try
             {
                 ApplyEdit(entity, model);
+                // Link truy xuất (mã QR) chỉ sửa trên CMS; để trống = QR dẫn về trang truy xuất của Sàn
+                if (model.ProductType == TypeOcop) entity.QRCodeUrl = model.QRCodeUrl;
                 entity.Modified = DateTime.Now;
                 entity.Modifier = User.Identity?.Name;
                 entity.SiteId = GetSiteId();
@@ -792,6 +794,15 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                         ModelState.AddModelError("SoSaoOCOP", "Hạng sao OCOP là bắt buộc.");
                     if (!model.NCUId.HasValue)
                         ModelState.AddModelError("NCUId", "Nhà cung ứng là bắt buộc.");
+                    if (!string.IsNullOrWhiteSpace(model.QRCodeUrl))
+                    {
+                        model.QRCodeUrl = model.QRCodeUrl.Trim();
+                        if (model.QRCodeUrl.Length > 500
+                            || !Uri.TryCreate(model.QRCodeUrl, UriKind.Absolute, out var qrUri)
+                            || (qrUri.Scheme != Uri.UriSchemeHttp && qrUri.Scheme != Uri.UriSchemeHttps))
+                            ModelState.AddModelError("QRCodeUrl", "Link truy xuất phải là địa chỉ web đầy đủ, bắt đầu bằng http:// hoặc https:// (tối đa 500 ký tự).");
+                    }
+                    else model.QRCodeUrl = null;
                     break;
             }
         }
@@ -1105,7 +1116,8 @@ RequiresNDA = p.RequiresNDA ?? false,
 NDAContent = p.NDAContent,
 CanDirectInquiry = p.CanDirectInquiry ?? false,
 SoSaoOCOP = p.SoSaoOCOP,
-MaTruyXuat = p.MaTruyXuat
+MaTruyXuat = p.MaTruyXuat,
+QRCodeUrl = p.QRCodeUrl
     };
     }
 
@@ -1233,6 +1245,8 @@ MaTruyXuat = p.MaTruyXuat
         // ── OCOP dedicated fields ──
         public int? SoSaoOCOP { get; set; }
         public string? MaTruyXuat { get; set; }
+        /// <summary>Link truy xuất do chủ sản phẩm cung cấp, mã QR dẫn tới link này; trống = trang truy xuất của Sàn.</summary>
+        public string? QRCodeUrl { get; set; }
 
         // L2-15: giá bán dự kiến / giá tham khảo (CKEditor, lưu HTML) không được là số âm
         public IEnumerable<System.ComponentModel.DataAnnotations.ValidationResult> Validate(
