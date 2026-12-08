@@ -164,7 +164,7 @@ namespace TechExchangeApp.Services
             _context.WorkflowTransitionLogs.Add(new WorkflowTransitionLog
             {
                 ProjectId = projectId, FromStep = 4, ToStep = 5, Action = "Complete", ActorUserId = buyerUserId,
-                Message = $"Bên mua chọn hồ sơ đề xuất #{proposalId}; hoàn thành bước 4, mở bước 5", CreatedAt = DateTime.UtcNow
+                Message = $"Bên mua chọn hồ sơ đề xuất #{proposalId}; hoàn thành bước Nộp hồ sơ đề xuất, mở bước Đàm phán thương mại", CreatedAt = DateTime.UtcNow
             });
 
             await _context.SaveChangesAsync();

@@ -283,7 +283,7 @@ namespace TechExchangeApp.Services.EContracts
 
                 await _audit.AppendAsync("ProjectContract", contract.Id.ToString(), "EContractIssued",
                     new { contract.EContractId }, userId);
-                await NotifyPartiesAsync(contract.ProjectId, "✍️ Bước 7: Ký hợp đồng trên eContract",
+                await NotifyPartiesAsync(contract.ProjectId, "✍️ Ký hợp đồng trên eContract",
                     "Hợp đồng đã được phát hành trên eContract MobiFone. Vui lòng kiểm tra email để nhận mật khẩu tạm, đăng nhập eContract và ký bằng USB Token.");
 
                 // Đọc lại trạng thái; lỗi đọc không ảnh hưởng kết quả phát hành
@@ -439,11 +439,11 @@ namespace TechExchangeApp.Services.EContracts
                 await _workflow.CompleteStep(contract.ProjectId, 7);
                 await _audit.AppendAsync("Project", contract.ProjectId.ToString(), "Step7Completed",
                     new { contractId = contract.Id, provider = EContractConstants.ProviderName, contract.EContractId, sha256 = sha }, userId);
-                await NotifyPartiesAsync(contract.ProjectId, "✅ Bước 7: Hợp đồng đã ký đầy đủ",
+                await NotifyPartiesAsync(contract.ProjectId, "✅ Hợp đồng đã ký đầy đủ",
                     "Hai bên đã ký hợp đồng trên eContract MobiFone. Bản PDF đã ký đã được lưu trên Sàn.");
 
                 _logger.LogInformation("eContract completed: contract {Id}, project {ProjectId}", contract.Id, contract.ProjectId);
-                return (true, "✅ Hợp đồng đã ký đầy đủ trên eContract. Bước 7 đã hoàn thành.");
+                return (true, "✅ Hợp đồng đã ký đầy đủ trên eContract. Đã hoàn thành bước Ký hợp đồng.");
             }
             finally
             {

@@ -441,7 +441,7 @@ namespace TechExchangeApp.Controllers
                     await transaction.CommitAsync();
 
                     string msg = bothSigned
-                        ? "Cả hai bên đã ký! Bước 5 hoàn tất. Bước 6 đã được mở."
+                        ? "Cả hai bên đã ký! Đã hoàn tất đàm phán, mở bước Kiểm tra pháp lý hợp đồng."
                         : (isSeller ? "Seller đã ký." : "Buyer đã ký.") + " Đang chờ bên còn lại ký.";
 
                     return Json(new { success = true, completed = bothSigned, message = msg });
@@ -515,7 +515,7 @@ namespace TechExchangeApp.Controllers
                     await transaction.CommitAsync();
 
                     string msg = bothSigned
-                        ? "Cả hai bên đã ký! Bước 5 hoàn tất. Bước 6 đã được mở."
+                        ? "Cả hai bên đã ký! Đã hoàn tất đàm phán, mở bước Kiểm tra pháp lý hợp đồng."
                         : (isSeller ? "Seller đã ký E-Sign." : "Buyer đã ký E-Sign.") + " Đang chờ bên còn lại ký.";
 
                     return Json(new { success = true, completed = bothSigned, message = msg });
@@ -610,7 +610,7 @@ namespace TechExchangeApp.Controllers
                     await transaction.CommitAsync();
 
                     string msg = bothSigned
-                        ? "Cả hai bên đã ký! Bước 5 hoàn tất. Bước 6 đã được mở."
+                        ? "Cả hai bên đã ký! Đã hoàn tất đàm phán, mở bước Kiểm tra pháp lý hợp đồng."
                         : (isSeller ? "Seller đã tải lên file ký." : "Buyer đã tải lên file ký.") + " Đang chờ bên còn lại ký.";
 
                     return Json(new { success = true, completed = bothSigned, message = msg, filePath = relativePath });
@@ -687,7 +687,7 @@ namespace TechExchangeApp.Controllers
                     await transaction.CommitAsync();
 
                     string msg = bothSigned
-                        ? "Cả hai bên đã xác nhận! Bước 5 hoàn tất. Bước 6 đã được mở."
+                        ? "Cả hai bên đã xác nhận! Đã hoàn tất đàm phán, mở bước Kiểm tra pháp lý hợp đồng."
                         : (isSeller ? "Seller đã xác nhận." : "Buyer đã xác nhận.") + " Đang chờ bên còn lại xác nhận.";
 
                     return Json(new { success = true, completed = bothSigned, message = msg });

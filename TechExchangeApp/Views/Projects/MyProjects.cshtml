@@ -88,7 +88,7 @@
                                                 }
                                             </td>
                                             <td data-label="@Html.Text("dash.col.currentStep")">
-                                                <span class="badge bg-warning text-dark">@Html.Text("dash.stepPrefix") @project.CurrentStep/@project.TotalDisplaySteps</span>
+                                                <span class="badge bg-warning text-dark">@Html.Text(project.CurrentStep == 5 ? "dash.step.5" : $"workflow.step.{project.CurrentStep}")</span>
                                             </td>
                                             <td data-label="@Html.Text("dash.col.status")">
                                                 @switch (project.StatusId)

@@ -181,8 +181,8 @@ namespace TechExchangeApp.Services
                 new { userId }, userId);
 
             if (EContracts.EContractSigning.IsEContract(contract))
-                return (true, "✅ Hợp đồng đã được chốt. Bước 7 đã mở: hợp đồng sẽ ký trên eContract MobiFone.");
-            return (true, "✅ Hợp đồng đã được chốt ReadyToSign. Bước 7 đã mở.");
+                return (true, "✅ Hợp đồng đã được chốt. Đã mở bước Ký hợp đồng: hợp đồng sẽ ký trên eContract MobiFone.");
+            return (true, "✅ Hợp đồng đã được chốt ReadyToSign. Đã mở bước Ký hợp đồng.");
         }
 
         // ─── Secure file download ─────────────────────────────────────────────

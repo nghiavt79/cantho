@@ -74,16 +74,17 @@ namespace TechExchangeApp.BackgroundServices
             foreach (var d in overdue)
             {
                 var p = projects.First(x => x.Id == d.ProjectId);
-                var title = $"Quá hạn phản hồi bước {d.StepNumber} – hồ sơ {p.ProjectCode}";
+                // H01: thông báo ghi tên bước, không ghi số bước (hệ thống vẫn dùng số bước bên trong)
+                var stepName = await db.ProjectSteps.AsNoTracking()
+                    .Where(s => s.ProjectId == p.Id && s.StepNumber == d.StepNumber)
+                    .Select(s => s.StepName).FirstOrDefaultAsync(ct) ?? "bước hiện tại";
+                var title = $"Quá hạn phản hồi \"{stepName}\" – hồ sơ {p.ProjectCode}";
 
                 var alreadyToday = await db.Notifications.AsNoTracking()
                     .AnyAsync(n => n.ProjectId == p.Id && n.Title == title && n.CreatedDate >= todayUtc, ct);
                 if (alreadyToday) continue;
 
-                var stepName = await db.ProjectSteps.AsNoTracking()
-                    .Where(s => s.ProjectId == p.Id && s.StepNumber == d.StepNumber)
-                    .Select(s => s.StepName).FirstOrDefaultAsync(ct) ?? $"Bước {d.StepNumber}";
-                var content = $"Hồ sơ {p.ProjectCode} – {p.ProjectName}: bước {d.StepNumber} \"{stepName}\" "
+                var content = $"Hồ sơ {p.ProjectCode} – {p.ProjectName}: bước \"{stepName}\" "
                     + $"đã quá hạn phản hồi (hạn {d.SlaHours} giờ, đến {d.DueAt:dd/MM/yyyy HH:mm}). "
                     + "Đề nghị các bên vào hồ sơ để xử lý.";
                 var url = $"/Project/Details/{p.Id}";

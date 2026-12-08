@@ -182,7 +182,7 @@ namespace TechExchangeApp.Services
                     result.CanEdit = false;
                     result.CanSubmit = false;
                     result.CanApprove = false;
-                    result.BlockedReason = "Bạn phải ký NDA (Bước 2) trước khi tiếp tục";
+                    result.BlockedReason = "Bạn phải ký thỏa thuận bảo mật (NDA) trước khi tiếp tục";
                     return;
                 }
             }

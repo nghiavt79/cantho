@@ -110,9 +110,9 @@ namespace TechExchangeApp.Controllers
                 {
                     var msg = $"Thử nghiệm Pilot đã được {(isNew ? "tạo" : "cập nhật")}. Kết quả: {(entity.DatYeuCau ? "Đạt" : "Chưa đạt")}";
                     if (proj.CreatedBy.HasValue)
-                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "🧪 Bước 9: Pilot Test", msg);
+                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "🧪 Pilot Test", msg);
                     if (proj.SelectedSellerId.HasValue)
-                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "🧪 Bước 9: Pilot Test", msg);
+                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "🧪 Pilot Test", msg);
                 }
 
                 return Json(new { success = true, message = isNew ? "✅ Đã lưu thử nghiệm Pilot." : "✅ Đã cập nhật thành công." });

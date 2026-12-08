@@ -280,9 +280,9 @@ namespace TechExchangeApp.Controllers
                 {
                     var msg = $"Thanh lý đã được {(isNew ? "tạo" : "cập nhật")}. {(entity.HopDongClosed ? "Hợp đồng đã đóng." : "")}";
                     if (proj.CreatedBy.HasValue)
-                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "💵 Bước 14: Thanh lý", msg);
+                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "💵 Thanh lý", msg);
                     if (proj.SelectedSellerId.HasValue)
-                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "💵 Bước 14: Thanh lý", msg);
+                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "💵 Thanh lý", msg);
                 }
 
                 return Json(new { success = true, message = isNew ? "✅ Đã lưu thanh lý." : "✅ Đã cập nhật thành công." });

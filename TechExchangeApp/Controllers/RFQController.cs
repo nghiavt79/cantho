@@ -426,7 +426,7 @@ namespace TechExchangeApp.Controllers
                     .Select(u => string.IsNullOrWhiteSpace(u.FullName) ? u.Email : u.FullName)
                     .ToListAsync();
                 await _notifQueue.QueueToAdminsAsync(projectId,
-                    "📨 Bước 3: Mời nhà cung ứng báo giá",
+                    "📨 Mời nhà cung ứng báo giá",
                     $"Hồ sơ giao dịch #{projectId} đã mời {sellerIds.Length} nhà cung ứng nộp hồ sơ báo giá: {string.Join(", ", names)}.",
                     $"/Project/Details/{projectId}?step=3");
             }

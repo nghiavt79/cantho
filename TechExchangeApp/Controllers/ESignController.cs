@@ -184,7 +184,7 @@ namespace TechExchangeApp.Controllers
 
                 return Json(new { 
                     success = true, 
-                    message = "Ký thành công! Bước 2 đã hoàn thành."
+                    message = "Ký thành công! Đã hoàn thành thỏa thuận bảo mật (NDA)."
                 });
             }
             catch (Exception ex)

@@ -216,9 +216,9 @@ namespace TechExchangeApp.Controllers
                 {
                     var msg = $"Xác nhận tạm ứng {SoTienTamUng:N0} VNĐ đã được {(isNew ? "tạo" : "cập nhật")}";
                     if (proj.CreatedBy.HasValue)
-                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "💰 Bước 8: Tạm ứng", msg);
+                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "💰 Tạm ứng", msg);
                     if (proj.SelectedSellerId.HasValue)
-                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "💰 Bước 8: Tạm ứng", msg);
+                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "💰 Tạm ứng", msg);
                 }
 
                 return Json(new { success = true, message = isNew ? "✅ Đã lưu xác nhận tạm ứng." : "✅ Đã cập nhật thành công." });

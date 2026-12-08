@@ -338,9 +338,9 @@ namespace TechExchangeApp.Controllers
                     var sideLabel = side == "benA" ? "Bên A" : "Bên B";
                     var notifMsg = $"{sideLabel} ({userName}) đã ký nghiệm thu thành công.";
                     if (proj.CreatedBy.HasValue)
-                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "📋 Bước 13: Ký nghiệm thu", notifMsg);
+                        await _notifQueue.QueueAsync(proj.CreatedBy.Value, projectId, "📋 Ký nghiệm thu", notifMsg);
                     if (proj.SelectedSellerId.HasValue)
-                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "📋 Bước 13: Ký nghiệm thu", notifMsg);
+                        await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, projectId, "📋 Ký nghiệm thu", notifMsg);
                 }
 
                 return Json(new { success = true, message = $"✅ {userName} đã ký nghiệm thu thành công!" });

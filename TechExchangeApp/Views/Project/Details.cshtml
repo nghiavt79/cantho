@@ -179,11 +179,11 @@
                                 var optionValue = s.StepNumber == 5 && Model.CurrentStep == 6 ? 6 : s.StepNumber;
                                 if (isCurrent)
                                 {
-                                    <option value="@optionValue" selected>@Html.Text("dash.stepPrefix") @displayStepNumber — @displayStepName</option>
+                                    <option value="@optionValue" selected>@displayStepName</option>
                                 }
                                 else
                                 {
-                                    <option value="@optionValue">@Html.Text("dash.stepPrefix") @displayStepNumber — @displayStepName</option>
+                                    <option value="@optionValue">@displayStepName</option>
                                 }
                             }
                         </select>

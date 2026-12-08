@@ -41,7 +41,7 @@
                         @if (!string.IsNullOrEmpty(Model.ProjectName))
                         {
                             <span class="badge bg-info text-dark ms-1">
-                                <i class="fa fa-project-diagram me-1"></i>@Model.ProjectName@(Model.StepNumber.HasValue ? $" — {Html.Text("dash.stepPrefix")} {Model.StepNumber}" : "")
+                                <i class="fa fa-project-diagram me-1"></i>@Model.ProjectName
                             </span>
                         }
                     }

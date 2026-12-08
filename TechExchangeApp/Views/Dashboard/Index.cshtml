@@ -138,7 +138,6 @@
                                         <span class="badge bg-secondary">@project.RoleName</span>
                                     </td>
                                     <td data-label="@Html.Text("dash.col.currentStep")">
-                                        <small class="text-muted">@Html.Text("dash.stepPrefix") @project.CurrentStepNumber:</small><br />
                                         @* Tên bước lưu trong DB là tiếng Việt — tra theo SỐ bước hiển thị (1..6) thay vì dùng chuỗi đó. *@
                                         <strong>@Html.Text(project.CurrentStepNumber == 5 ? "dash.step.5" : $"workflow.step.{project.CurrentStepNumber}")</strong>
                                     </td>
@@ -185,7 +184,7 @@
                                                     _ => "step-notstarted"
                                                 };
                                                 <div class="user-dashboard-workflow-step @stepClass"
-                                                     title="@Html.Text("dash.stepPrefix") @step.StepNumber"
+                                                     title="@Html.Text(step.StepNumber == 5 ? "dash.step.5" : $"workflow.step.{step.StepNumber}")"
                                                      data-bs-toggle="tooltip">
                                                 </div>
                                             }

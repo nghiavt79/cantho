@@ -94,7 +94,7 @@ namespace TechExchangeApp.Controllers
                 // Notify buyer: NDA signed, proceed to Step 3
                 await _notifQueue.QueueAsync(userId, model.ProjectId,
                     "NDA đã hoàn tất",
-                    "Thỏa thuận bảo mật đã ký thành công. Tiến hành bước 3: Tạo yêu cầu báo giá (RFQ).");
+                    "Thỏa thuận bảo mật đã ký thành công. Tiến hành bước Yêu cầu báo giá (RFQ).");
 
                 return RedirectToAction("Details", "Project", new { id = model.ProjectId });
             }
@@ -156,7 +156,7 @@ namespace TechExchangeApp.Controllers
                 // Notify
                 await _notifQueue.QueueAsync(userId, request.ProjectId,
                     "NDA đã hoàn tất",
-                    "Thỏa thuận bảo mật đã được đồng ý. Tiến hành bước 3: Tạo yêu cầu báo giá (RFQ).");
+                    "Thỏa thuận bảo mật đã được đồng ý. Tiến hành bước Yêu cầu báo giá (RFQ).");
 
                 return Json(new { success = true, message = "Đã đồng ý thỏa thuận bảo mật thành công." });
             }

@@ -93,15 +93,15 @@ namespace TechExchangeApp.Services
 
                 // L2-04: hồ sơ không áp dụng NDA thì bước 1 chuyển thẳng sang bước 3 (RFQ), ghi nhật ký đúng như vậy
                 var message = nextStep != null
-                    ? $"Hoàn thành bước {stepNumber} – {currentStep.StepName}; mở bước {nextStep.StepNumber} – {nextStep.StepName}"
-                    : $"Hoàn thành bước {stepNumber} – {currentStep.StepName}";
+                    ? $"Hoàn thành bước {currentStep.StepName}; mở bước {nextStep.StepName}"
+                    : $"Hoàn thành bước {currentStep.StepName}";
                 var toStep = nextStep?.StepNumber ?? stepNumber;
                 if (stepNumber == 1 && nextStep != null && !await ProjectRequiresNda(projectId))
                 {
                     var rfqStep = await _context.ProjectSteps.AsNoTracking()
                         .FirstOrDefaultAsync(s => s.ProjectId == projectId && s.StepNumber == 3);
-                    message = $"Hoàn thành bước 1 – {currentStep.StepName}; bước 2 – {nextStep.StepName}: không áp dụng; "
-                        + $"mở bước 3 – {rfqStep?.StepName ?? "Yêu cầu báo giá (RFQ)"}";
+                    message = $"Hoàn thành bước {currentStep.StepName}; bước {nextStep.StepName}: không áp dụng; "
+                        + $"mở bước {rfqStep?.StepName ?? "Yêu cầu báo giá (RFQ)"}";
                     toStep = 3;
                 }
 

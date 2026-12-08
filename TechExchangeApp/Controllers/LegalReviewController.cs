@@ -93,7 +93,7 @@ namespace TechExchangeApp.Controllers
 
                 bool ok = await _legalReviewService.ApproveAsync(dto.ProjectId, userId);
                 return Json(ok
-                    ? new { success = true,  message = "✅ Hợp đồng đã được phê duyệt! Bước 7 đã mở." }
+                    ? new { success = true,  message = "✅ Hợp đồng đã được phê duyệt! Đã mở bước Ký hợp đồng." }
                     : new { success = false, message = "Không tìm thấy hồ sơ pháp lý." });
             }
             catch (Exception ex)

@@ -65,7 +65,7 @@ namespace TechExchangeApp.Services
             // Notify buyer + seller
             await NotifyPartiesAsync(projectId, project,
                 "📄 Hợp đồng nháp đã tạo",
-                "Bản nháp hợp đồng đã được tạo tự động sau khi hoàn tất thương lượng. Vui lòng kiểm tra bước 6.");
+                "Bản nháp hợp đồng đã được tạo tự động sau khi hoàn tất thương lượng. Vui lòng kiểm tra ở bước Kiểm tra pháp lý hợp đồng.");
 
             _logger.LogInformation("Auto-created LegalReviewForm v1 for project {Id}.", projectId);
             return draft;
@@ -107,7 +107,7 @@ namespace TechExchangeApp.Services
             if (project != null)
                 await NotifyPartiesAsync(projectId, project,
                     "✅ Hợp đồng đã được duyệt",
-                    "Bản nháp hợp đồng đã được phê duyệt. Bước 7 đã được mở khóa.");
+                    "Bản nháp hợp đồng đã được phê duyệt. Đã mở bước Ký hợp đồng.");
 
             _logger.LogInformation("LegalReviewForm approved for project {Id} by user {UserId}.", projectId, userId);
             return true;

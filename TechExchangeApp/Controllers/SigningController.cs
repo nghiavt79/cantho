@@ -146,9 +146,9 @@ namespace TechExchangeApp.Controllers
                             {
                                 var notifMsg = "Bên B (Người mua) đã ký số hợp đồng thành công.";
                                 if (proj.CreatedBy.HasValue)
-                                    await _notifQueue.QueueAsync(proj.CreatedBy.Value, contract.ProjectId, "✍️ Bước 7: Ký số", notifMsg);
+                                    await _notifQueue.QueueAsync(proj.CreatedBy.Value, contract.ProjectId, "✍️ Ký số", notifMsg);
                                 if (proj.SelectedSellerId.HasValue)
-                                    await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, contract.ProjectId, "✍️ Bước 7: Ký số", notifMsg);
+                                    await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, contract.ProjectId, "✍️ Ký số", notifMsg);
                             }
                         }
                     }
@@ -207,9 +207,9 @@ namespace TechExchangeApp.Controllers
                             {
                                 var notifMsg = "Bên A (Người bán) đã ký số hợp đồng thành công.";
                                 if (proj.CreatedBy.HasValue)
-                                    await _notifQueue.QueueAsync(proj.CreatedBy.Value, contract.ProjectId, "✍️ Bước 7: Ký số", notifMsg);
+                                    await _notifQueue.QueueAsync(proj.CreatedBy.Value, contract.ProjectId, "✍️ Ký số", notifMsg);
                                 if (proj.SelectedSellerId.HasValue)
-                                    await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, contract.ProjectId, "✍️ Bước 7: Ký số", notifMsg);
+                                    await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, contract.ProjectId, "✍️ Ký số", notifMsg);
                             }
                         }
                     }
@@ -346,9 +346,9 @@ namespace TechExchangeApp.Controllers
                             var roleName = req.Role == 1 ? "Bên B (Người mua)" : "Bên A (Người bán)";
                             var notifMsg = $"{roleName} đã ký số hợp đồng thành công (CA).";
                             if (proj.CreatedBy.HasValue)
-                                await _notifQueue.QueueAsync(proj.CreatedBy.Value, contract.ProjectId, "✍️ Bước 7: Ký số CA", notifMsg);
+                                await _notifQueue.QueueAsync(proj.CreatedBy.Value, contract.ProjectId, "✍️ Ký số CA", notifMsg);
                             if (proj.SelectedSellerId.HasValue)
-                                await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, contract.ProjectId, "✍️ Bước 7: Ký số CA", notifMsg);
+                                await _notifQueue.QueueAsync(proj.SelectedSellerId.Value, contract.ProjectId, "✍️ Ký số CA", notifMsg);
                         }
                     }
                 }
