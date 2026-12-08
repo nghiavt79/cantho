@@ -12,7 +12,7 @@
 <div class="card shadow-sm">
     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
         <h5 class="mb-0">
-            <i class="fas fa-folder-open"></i> Bước 4: Nộp Hồ sơ Đề xuất
+            <i class="fas fa-folder-open"></i> Nộp Hồ sơ Đề xuất
         </h5>
         @if (proposal != null && Model.UserRole == 2)
         {
@@ -39,7 +39,7 @@
             @if (!proposals.Any())
             {
                 <div class="alert alert-info">
-                    <i class="fas fa-info-circle"></i> Chưa có báo giá nào được gửi. Vui lòng kiểm tra lời mời nhà cung ứng tại Bước 3.
+                    <i class="fas fa-info-circle"></i> Chưa có báo giá nào được gửi. Vui lòng kiểm tra lời mời nhà cung ứng tại bước Yêu cầu báo giá.
                 </div>
             }
             else
@@ -162,7 +162,7 @@
                                                     <i class="fas fa-exclamation-triangle"></i>
                                                     <strong>Lưu ý:</strong> Hành động này sẽ:
                                                     <ul class="mb-0 mt-2">
-                                                        <li>Chuyển dự án sang Bước 5</li>
+                                                        <li>Chuyển dự án sang bước Đàm phán thương mại</li>
                                                         <li>Từ chối tất cả báo giá khác</li>
                                                         <li>Không thể hoàn tác</li>
                                                     </ul>

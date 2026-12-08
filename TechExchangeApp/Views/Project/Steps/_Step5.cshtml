@@ -55,7 +55,7 @@
 
 <div class="card @(ViewBag.IsCombinedStep5 == true ? "border-0 shadow-none mb-0" : "shadow-sm")">
     <div class="card-header d-flex justify-content-between align-items-center @(ViewBag.IsCombinedStep5 == true ? "bg-light text-dark border-bottom" : "bg-primary text-white")">
-        <h5 class="mb-0"><i class="fas fa-handshake me-1"></i> @(ViewBag.IsCombinedStep5 == true ? "Đàm phán thương mại" : "Bước 5: Đàm phán Thương mại")</h5>
+        <h5 class="mb-0"><i class="fas fa-handshake me-1"></i> @(ViewBag.IsCombinedStep5 == true ? "Đàm phán thương mại" : "Đàm phán Thương mại")</h5>
         @if (isBuyer && negotiation != null && !isCompleted)
         {
             <button class="btn btn-sm btn-light" type="button"
