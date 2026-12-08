@@ -40,7 +40,12 @@ namespace TechExchangeApp.Entities
         [MaxLength(50)]
         public string? Modifier { get; set; }
 
+        /// <summary>Trên CMS Phản hồi: 3 = Đã phản hồi, giá trị khác = Chờ phản hồi (xem FeedbackAdminController).</summary>
         public int? StatusId { get; set; }
+
+        /// <summary>Nội dung Trung tâm đã phản hồi (ghi chú nội bộ để theo dõi, không gửi cho người gửi).
+        /// Cột thêm bằng Scripts/them-cot-noi-dung-phan-hoi-feedback.sql.</summary>
+        public string? NoiDungPhanHoi { get; set; }
 
         public DateTime? PublishedDate { get; set; }
         public DateTime? bEffectiveDate { get; set; }

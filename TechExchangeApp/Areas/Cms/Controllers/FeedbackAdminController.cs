@@ -20,6 +20,10 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         public string? StatusTitle { get; set; }
         public DateTime? Created { get; set; }
         public int? SiteId { get; set; }
+        public string? NoiDungPhanHoi { get; set; }
+        public DateTime? Modified { get; set; }
+        public string? Modifier { get; set; }
+        public bool DaPhanHoi => StatusId == FeedbackAdminController.StatusDaPhanHoi;
     }
 
     // ── Controller ──
@@ -30,6 +34,15 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private const string LogFunctionName = "Feedback";
+
+        // Trạng thái riêng của trang Phản hồi: 3 = Đã phản hồi; còn lại (2 lúc mới gửi, dữ liệu cũ 1/4) = Chờ phản hồi.
+        public const int StatusChoPhanHoi = 2;
+        public const int StatusDaPhanHoi = 3;
+        public static readonly (int Id, string Title)[] FeedbackStatuses =
+        {
+            (StatusChoPhanHoi, "Chờ phản hồi"),
+            (StatusDaPhanHoi, "Đã phản hồi")
+        };
         private static readonly string[] LogFunctionAliases = { "Phản hồi" };
 
         public FeedbackAdminController(AppDbContext context, IConfiguration configuration)
@@ -70,8 +83,10 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                     (f.Title != null && f.Title.ToLower().Contains(kw)) ||
                     (f.Content != null && f.Content.ToLower().Contains(kw)));
             }
-            if (statusId.HasValue)
-                query = query.Where(f => f.StatusId == statusId.Value);
+            if (statusId == StatusDaPhanHoi)
+                query = query.Where(f => f.StatusId == StatusDaPhanHoi);
+            else if (statusId.HasValue)
+                query = query.Where(f => f.StatusId == null || f.StatusId != StatusDaPhanHoi);
             if (siteId.HasValue)
                 query = query.Where(f => f.SiteId == siteId.Value);
             if (createdFrom.HasValue)
@@ -93,11 +108,6 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
             page = Math.Clamp(page, 1, Math.Max(1, totalPages));
 
-            // Statuses
-            var statuses = await _context.Statuses.AsNoTracking()
-                .OrderBy(s => s.StatusId).ToListAsync();
-            var statusDict = statuses.ToDictionary(s => s.StatusId, s => s.Title);
-
             var items = await query
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -112,16 +122,15 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                     Content = f.Content,
                     StatusId = f.StatusId,
                     Created = f.Created,
-                    SiteId = f.SiteId
+                    SiteId = f.SiteId,
+                    NoiDungPhanHoi = f.NoiDungPhanHoi,
+                    Modified = f.Modified,
+                    Modifier = f.Modifier
                 })
                 .ToListAsync();
 
-            // Map status titles
             foreach (var item in items)
-            {
-                if (item.StatusId.HasValue && statusDict.TryGetValue(item.StatusId.Value, out var sTitle))
-                    item.StatusTitle = sTitle;
-            }
+                item.StatusTitle = item.DaPhanHoi ? "Đã phản hồi" : "Chờ phản hồi";
 
             ViewBag.TotalCount = totalCount;
             ViewBag.TotalPages = totalPages;
@@ -131,7 +140,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             ViewBag.StatusId = statusId;
             ViewBag.CreatedFrom = createdFrom?.ToString("yyyy-MM-dd");
             ViewBag.CreatedTo = createdTo?.ToString("yyyy-MM-dd");
-            ViewBag.Statuses = statuses;
+            ViewBag.Statuses = FeedbackStatuses;
             ViewBag.SortBy = sortBy;
             ViewBag.SortDir = sortDir;
             ViewBag.SiteId = siteId;
@@ -164,6 +173,9 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateStatus(int id, int statusId)
         {
+            if (statusId != StatusChoPhanHoi && statusId != StatusDaPhanHoi)
+                return Json(new { success = false, message = "Trạng thái không hợp lệ." });
+
             var entity = await _context.Feedbacks.FindAsync(id);
             if (entity == null)
                 return Json(new { success = false, message = "Không tìm thấy phản hồi." });
@@ -173,12 +185,37 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             entity.Modifier = User.Identity?.Name;
             await _context.SaveChangesAsync();
 
-            var statusTitle = await _context.Statuses.AsNoTracking()
-                .Where(s => s.StatusId == statusId).Select(s => s.Title).FirstOrDefaultAsync() ?? "";
+            var statusTitle = statusId == StatusDaPhanHoi ? "Đã phản hồi" : "Chờ phản hồi";
 
             await WriteLog(2, $"UpdateStatus Feedback: ID={id} -> {statusTitle}");
 
             return Json(new { success = true, message = $"Đã cập nhật trạng thái thành \"{statusTitle}\"" });
+        }
+
+        // ── LƯU NỘI DUNG ĐÃ PHẢN HỒI ──
+        /// <summary>Ghi nội dung Trung tâm đã phản hồi (ghi chú nội bộ) và chuyển trạng thái sang Đã phản hồi.</summary>
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveReply(int id, string? noiDungPhanHoi)
+        {
+            noiDungPhanHoi = noiDungPhanHoi?.Trim();
+            if (string.IsNullOrEmpty(noiDungPhanHoi))
+                return Json(new { success = false, message = "Vui lòng nhập nội dung đã phản hồi." });
+            if (noiDungPhanHoi.Length > 4000)
+                return Json(new { success = false, message = "Nội dung đã phản hồi tối đa 4000 ký tự." });
+
+            var entity = await _context.Feedbacks.FindAsync(id);
+            if (entity == null)
+                return Json(new { success = false, message = "Không tìm thấy phản hồi." });
+
+            entity.NoiDungPhanHoi = noiDungPhanHoi;
+            entity.StatusId = StatusDaPhanHoi;
+            entity.Modified = DateTime.Now;
+            entity.Modifier = User.Identity?.Name;
+            await _context.SaveChangesAsync();
+
+            await WriteLog(2, $"SaveReply Feedback: ID={id} -> Đã phản hồi");
+
+            return Json(new { success = true, message = "Đã lưu nội dung phản hồi, trạng thái: Đã phản hồi." });
         }
     }
 }

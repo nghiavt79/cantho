@@ -26,14 +26,10 @@
                         <option value="">-- Tất cả --</option>
                         @{
                             var sts = ViewBag.StatusId?.ToString() ?? "";
-                            var statuses = (IEnumerable<dynamic>?)ViewBag.Statuses;
                         }
-                        @if (statuses != null)
+                        @foreach (var s in TechExchangeApp.Areas.Cms.Controllers.FeedbackAdminController.FeedbackStatuses)
                         {
-                            foreach (var s in statuses)
-                            {
-                                <option value="@s.StatusId" selected="@(sts == s.StatusId.ToString())">@s.Title</option>
-                            }
+                            <option value="@s.Id" selected="@(sts == s.Id.ToString())">@s.Title</option>
                         }
                     </select>
                 </div>
@@ -174,21 +170,43 @@ $(function(){
     $(document).on('change', '.chkRow', toggleBulk);
     function toggleBulk() { $('#btnBulkDelete').prop('disabled', !$('.chkRow:checked').length); }
 
-    // ── VIEW DETAIL ──
+    // ── VIEW DETAIL ── (nội dung do người gửi nhập: hiển thị dạng chữ, không chạy HTML)
+    function esc(v) { return $('<div>').text(v == null ? '' : String(v)).html().replace(/\n/g, '<br>'); }
     $(document).on('click', '.btn-view', function(e) {
         e.preventDefault();
         var $row = $(this).closest('tr');
-        var html = '<table class="table table-bordered mb-0">'
-            + '<tr><th style="width:130px">Họ tên</th><td>' + $row.data('fullname') + '</td></tr>'
-            + '<tr><th>Email</th><td>' + $row.data('email') + '</td></tr>'
-            + '<tr><th>Điện thoại</th><td>' + $row.data('phone') + '</td></tr>'
-            + '<tr><th>Địa chỉ</th><td>' + $row.data('address') + '</td></tr>'
-            + '<tr><th>Tiêu đề</th><td><strong>' + $row.data('title') + '</strong></td></tr>'
-            + '<tr><th>Nội dung</th><td>' + $row.data('content') + '</td></tr>'
-            + '<tr><th>Ngày gửi</th><td>' + $row.data('created') + '</td></tr>'
-            + '</table>';
+        var id = $(this).data('id');
+        var html = '<table class="table table-bordered mb-3">'
+            + '<tr><th style="width:150px">Họ tên</th><td>' + esc($row.data('fullname')) + '</td></tr>'
+            + '<tr><th>Email</th><td>' + esc($row.data('email')) + '</td></tr>'
+            + '<tr><th>Điện thoại</th><td>' + esc($row.data('phone')) + '</td></tr>'
+            + '<tr><th>Địa chỉ</th><td>' + esc($row.data('address')) + '</td></tr>'
+            + '<tr><th>Tiêu đề</th><td><strong>' + esc($row.data('title')) + '</strong></td></tr>'
+            + '<tr><th>Nội dung</th><td>' + esc($row.data('content')) + '</td></tr>'
+            + '<tr><th>Ngày gửi</th><td>' + esc($row.data('created')) + '</td></tr>'
+            + '<tr><th>Trạng thái</th><td>' + esc($row.data('status')) + ($row.data('repliedby') ? ' <span class="text-muted small">(' + esc($row.data('repliedby')) + ')</span>' : '') + '</td></tr>'
+            + '</table>'
+            + '<label class="form-label fw-semibold" for="txtReply">Nội dung Trung tâm đã phản hồi</label>'
+            + '<textarea id="txtReply" class="form-control" rows="4" maxlength="4000" placeholder="VD: Đã gọi điện tư vấn ngày 09/12, giới thiệu 2 nhà cung ứng..."></textarea>'
+            + '<div class="form-text">Ghi chú nội bộ để theo dõi, không gửi cho người gửi. Bấm lưu thì trạng thái chuyển sang "Đã phản hồi".</div>'
+            + '<div class="mt-2 text-end"><button type="button" class="btn btn-success btn-sm" id="btnSaveReply" data-id="' + id + '"><i class="fas fa-check me-1"></i> Lưu, đánh dấu Đã phản hồi</button></div>';
         $('#modalDetailBody').html(html);
+        $('#txtReply').val($row.attr('data-reply') || '');
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetail')).show();
+    });
+
+    // ── LƯU NỘI DUNG ĐÃ PHẢN HỒI ──
+    $(document).on('click', '#btnSaveReply', function() {
+        var $btn = $(this).prop('disabled', true);
+        $.post('@Url.Action("SaveReply", "FeedbackAdmin", new { area = "Cms" })',
+            { id: $btn.data('id'), noiDungPhanHoi: $('#txtReply').val(), __RequestVerificationToken: token },
+            function(r) {
+                if (r.success) {
+                    toastr.success(r.message);
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetail')).hide();
+                    loadList(currentPage);
+                } else { toastr.error(r.message); $btn.prop('disabled', false); }
+            }).fail(function() { toastr.error('Lỗi lưu dữ liệu.'); $btn.prop('disabled', false); });
     });
 
     // ── UPDATE STATUS ──

@@ -6,7 +6,6 @@
     var pageSize = ViewBag.PageSize ?? 30;
     var sortBy = (string?)ViewBag.SortBy ?? "";
     var sortDir = (string?)ViewBag.SortDir ?? "";
-    var statuses = (IEnumerable<dynamic>?)ViewBag.Statuses;
 }
 
 @functions {
@@ -42,6 +41,7 @@
                     </th>
                     <th style="min-width:200px">Nội dung</th>
                     <th style="width:140px">Trạng thái</th>
+                    <th style="min-width:200px">Nội dung đã phản hồi</th>
                     <th class="sortable" data-sort="created" style="cursor:pointer;width:120px">
                         Ngày gửi @Html.Raw(SortIcon("created", sortBy, sortDir))
                     </th>
@@ -51,7 +51,7 @@
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="10" class="text-center py-5 text-muted">
+                        <td colspan="11" class="text-center py-5 text-muted">
                             <i class="fas fa-inbox fa-3x mb-3 d-block opacity-25"></i>
                             Chưa có phản hồi nào.
                         </td>
@@ -69,7 +69,10 @@
                             data-address="@(item.Address ?? "—")"
                             data-title="@(item.Title ?? "—")"
                             data-content="@(item.Content ?? "—")"
-                            data-created="@(item.Created?.ToString("dd/MM/yyyy HH:mm") ?? "—")">
+                            data-created="@(item.Created?.ToString("dd/MM/yyyy HH:mm") ?? "—")"
+                            data-status="@item.StatusTitle"
+                            data-reply="@(item.NoiDungPhanHoi ?? "")"
+                            data-repliedby="@(item.DaPhanHoi ? $"{item.Modifier}, {item.Modified:dd/MM/yyyy HH:mm}" : "")">
                             <td class="text-center">
                                 <input type="checkbox" class="form-check-input chkRow" value="@item.Id" />
                             </td>
@@ -111,15 +114,23 @@
                                 }
                             </td>
                             <td>
-                                <select class="form-select form-select-sm sel-status" data-id="@item.Id" style="width:120px">
-                                    @if (statuses != null)
+                                <select class="form-select form-select-sm sel-status @(item.DaPhanHoi ? "text-success" : "text-warning-emphasis")" data-id="@item.Id" style="width:130px">
+                                    @foreach (var s in TechExchangeApp.Areas.Cms.Controllers.FeedbackAdminController.FeedbackStatuses)
                                     {
-                                        foreach (var s in statuses)
-                                        {
-                                            <option value="@s.StatusId" selected="@(item.StatusId?.ToString() == s.StatusId.ToString())">@s.Title</option>
-                                        }
+                                        <option value="@s.Id" selected="@(s.Id == TechExchangeApp.Areas.Cms.Controllers.FeedbackAdminController.StatusDaPhanHoi ? item.DaPhanHoi : !item.DaPhanHoi)">@s.Title</option>
                                     }
                                 </select>
+                            </td>
+                            <td class="small">
+                                @if (!string.IsNullOrEmpty(item.NoiDungPhanHoi))
+                                {
+                                    <div>@(item.NoiDungPhanHoi.Length > 80 ? item.NoiDungPhanHoi.Substring(0, 80) + "…" : item.NoiDungPhanHoi)</div>
+                                    <div class="text-muted">@item.Modifier, @item.Modified?.ToString("dd/MM/yyyy HH:mm")</div>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-link btn-sm p-0 btn-view" data-id="@item.Id">Ghi nội dung phản hồi</button>
+                                }
                             </td>
                             <td class="small text-muted">@(item.Created?.ToString("dd/MM/yyyy") ?? "—")</td>
                         </tr>
