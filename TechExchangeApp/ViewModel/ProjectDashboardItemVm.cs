@@ -20,7 +20,7 @@ namespace TechExchangeApp.ViewModel
         public int TotalDisplaySteps { get; set; }
         public int ProgressPercent { get; set; }
         
-        // Workflow visualization (11 steps)
+        // Workflow visualization (các ô đang hiển thị, như thanh tiến trình của hồ sơ)
         public List<StepMiniVm> StepsSummary { get; set; } = new List<StepMiniVm>();
     }
 }

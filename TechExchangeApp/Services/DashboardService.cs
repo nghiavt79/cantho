@@ -14,7 +14,6 @@ namespace TechExchangeApp.Services
         private readonly AppDbContext _context;
         private const int MergedNegotiationStep = 5;
         private const int LegalReviewStep = 6;
-        private const string MergedStepName = "Đàm phán thương mại / Kiểm tra pháp lý hợp đồng";
         private readonly TechExchangeApp.Configuration.WorkflowOptions _workflowOptions;
 
         public DashboardService(AppDbContext context,
@@ -23,9 +22,6 @@ namespace TechExchangeApp.Services
             _context = context;
             _workflowOptions = workflowOptions.Value;
         }
-
-        // Theo Workflow:VisibleStepCount như trang chi tiết hồ sơ
-        private int DashboardTotalDisplaySteps => _workflowOptions.EffectiveVisibleStepCount;
 
         public async Task<UserDashboardVm> GetDashboardForUserAsync(string userId)
         {
@@ -82,64 +78,40 @@ namespace TechExchangeApp.Services
                 })
                 .ToListAsync();
 
-            var allSteps = await _context.ProjectSteps
-                .Where(ps => userProjectIds.Contains(ps.ProjectId))
-                .OrderBy(ps => ps.ProjectId)
-                .ThenBy(ps => ps.StepNumber)
-                .Select(ps => new StepDto
-                {
-                    ProjectId = ps.ProjectId,
-                    StepNumber = ps.StepNumber,
-                    StepName = ps.StepName,
-                    StatusId = ps.StatusId
-                })
-                .ToListAsync();
-
-            var stepsByProject = allSteps
-                .GroupBy(s => s.ProjectId)
-                .ToDictionary(g => g.Key, g => g.ToList());
-
             var projectItems = new List<ProjectDashboardItemVm>();
 
             foreach (var project in projects)
             {
                 var member = projectMembers.FirstOrDefault(pm => pm.ProjectId == project.Id);
-                var steps = stepsByProject.TryGetValue(project.Id, out var projectSteps)
-                    ? projectSteps
-                    : new List<StepDto>();
 
-                var displaySteps = BuildDisplaySteps(steps);
-                var currentDisplayStep = displaySteps.FirstOrDefault(s => s.StatusId != 2)
-                    ?? displaySteps.LastOrDefault();
+                // Tính như thanh tiến trình trong trang chi tiết hồ sơ (_ProjectStepsNav):
+                // trạng thái lấy từ dữ liệu từng bước, bỏ ô NDA khi hồ sơ không cần NDA,
+                // bước 5 và 6 gộp một ô, đếm theo số ô đang hiển thị.
+                var statuses = await ProjectStepStatusReader.GetStatusesAsync(_context, project.Id);
+                var requiresNda = await ProjectStepStatusReader.GetRequiresNdaAsync(_context, project.Id);
+                int Status(int stepNumber) => statuses[ProjectStepStatusReader.StepKeys[stepNumber - 1]];
+                bool IsCompleted(int stepNumber) => stepNumber == MergedNegotiationStep && _workflowOptions.IsStepVisible(LegalReviewStep)
+                    ? Status(MergedNegotiationStep) > 0 && Status(LegalReviewStep) > 0
+                    : Status(stepNumber) > 0;
 
-                var currentStepNumber = Math.Clamp(currentDisplayStep?.DisplayStepNumber ?? 1, 1, DashboardTotalDisplaySteps);
-                var currentStepName = currentDisplayStep?.StepName ?? "Bước 1";
-                var currentStepStatus = currentDisplayStep?.StatusId switch
-                {
-                    2 => "Completed",
-                    1 => "InProgress",
-                    _ => "NotStarted"
-                };
-
-                var dashboardSteps = displaySteps
-                    .Where(s => s.DisplayStepNumber <= DashboardTotalDisplaySteps)
+                var visibleSteps = Enumerable.Range(1, ProjectStepStatusReader.StepKeys.Length)
+                    .Where(n => _workflowOptions.IsStepVisible(n) && n != LegalReviewStep && !(n == 2 && !requiresNda))
                     .ToList();
-                var totalDisplaySteps = DashboardTotalDisplaySteps;
-                var completedSteps = Math.Min(
-                    steps.Count(s => _workflowOptions.IsStepVisible(s.StepNumber) && s.StatusId == 2), totalDisplaySteps);
-                if (currentStepNumber >= totalDisplaySteps && currentStepStatus != "NotStarted")
-                {
-                    completedSteps = totalDisplaySteps;
-                }
+                var completedSteps = visibleSteps.Count(IsCompleted);
+                var totalDisplaySteps = visibleSteps.Count;
+                var isComplete = totalDisplaySteps > 0 && completedSteps == totalDisplaySteps;
+                var currentStepNumber = visibleSteps.FirstOrDefault(n => !IsCompleted(n));
+                if (currentStepNumber == 0) currentStepNumber = visibleSteps.LastOrDefault(1);
+
                 var progressPercent = totalDisplaySteps > 0
                     ? (int)Math.Round((completedSteps / (double)totalDisplaySteps) * 100)
                     : 0;
 
-                var stepsSummary = dashboardSteps
-                    .Select(s => new StepMiniVm
+                var stepsSummary = visibleSteps
+                    .Select(n => new StepMiniVm
                     {
-                        StepNumber = s.DisplayStepNumber,
-                        StatusId = s.StatusId
+                        StepNumber = n,
+                        StatusId = IsCompleted(n) ? 2 : (n == currentStepNumber ? 1 : 0)
                     })
                     .ToList();
 
@@ -158,8 +130,8 @@ namespace TechExchangeApp.Services
                     Name = project.ProjectName,
                     RoleName = roleName,
                     CurrentStepNumber = currentStepNumber,
-                    CurrentStepName = currentStepName,
-                    CurrentStepStatus = currentStepStatus,
+                    CurrentStepName = currentStepNumber == MergedNegotiationStep ? "dash.step.5" : $"workflow.step.{currentStepNumber}", // key tên bước (UiTranslations)
+                    CurrentStepStatus = isComplete ? "Completed" : "InProgress",
                     CompletedSteps = completedSteps,
                     TotalDisplaySteps = totalDisplaySteps,
                     ProgressPercent = progressPercent,
@@ -185,41 +157,6 @@ namespace TechExchangeApp.Services
                 CompletedProjects = completedProjects,
                 Projects = projectItems
             };
-        }
-
-        private List<DisplayStep> BuildDisplaySteps(List<StepDto> steps)
-        {
-            return steps
-                .Where(s => s.StepNumber != LegalReviewStep && _workflowOptions.IsStepVisible(s.StepNumber))
-                .Select(s =>
-                {
-                    var statusId = s.StatusId;
-                    var stepName = s.StepName;
-
-                    if (s.StepNumber == MergedNegotiationStep)
-                    {
-                        var legalReview = steps.FirstOrDefault(x => x.StepNumber == LegalReviewStep);
-                        statusId = s.StatusId == 2 && (legalReview == null || legalReview.StatusId == 2)
-                            ? 2
-                            : (s.StatusId > 0 || legalReview?.StatusId > 0 ? 1 : 0);
-                        stepName = MergedStepName;
-                    }
-
-                    return new DisplayStep
-                    {
-                        DisplayStepNumber = s.StepNumber,
-                        StepName = stepName,
-                        StatusId = statusId
-                    };
-                })
-                .ToList();
-        }
-
-        private sealed class DisplayStep
-        {
-            public int DisplayStepNumber { get; set; }
-            public string StepName { get; set; } = string.Empty;
-            public int StatusId { get; set; }
         }
     }
 }

@@ -526,59 +526,8 @@ namespace TechExchangeApp.Controllers
         }
 
         // Helper: Get step statuses
-        private async Task<Dictionary<string, int>> GetProjectStepStatuses(int projectId)
-        {
-            var statuses = new Dictionary<string, int>();
-
-            var tech = await _context.TechTransferRequests.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["TechTransfer"] = tech?.StatusId ?? 0;
-
-            var nda = await _context.NDAAgreements.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            // NDA is completed when user has agreed to terms
-            statuses["NDA"] = (nda != null && nda.DaDongY) ? 2 : (nda != null ? 1 : 0);
-
-            var rfq = await _context.RFQRequests.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["RFQ"] = rfq?.StatusId ?? 0;
-
-            var proposal = await _context.ProposalSubmissions.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Proposal"] = proposal?.StatusId ?? 0;
-
-            var negotiation = await _context.NegotiationForms.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Negotiation"] = negotiation?.StatusId ?? 0;
-
-            var legalReview = await _context.LegalReviewForms.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            // Step 6 uses ProjectContracts, not LegalReviewForms – derive status from contract
-            var contractForStatus = await _context.ProjectContracts
-                .Where(x => x.ProjectId == projectId && x.IsActive)
-                .OrderByDescending(x => x.VersionNumber)
-                .FirstOrDefaultAsync();
-            statuses["LegalReview"] = contractForStatus != null ? contractForStatus.StatusId : (legalReview?.StatusId ?? 0);
-
-            statuses["Signing"] = contractForStatus?.StatusId ?? 0;
-
-            var payment = await _context.AdvancePaymentConfirmations.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["AdvancePayment"] = payment?.StatusId ?? 0;
-
-            var pilotTest = await _context.PilotTestReports.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["PilotTest"] = pilotTest?.StatusId ?? 0;
-
-            var handover = await _context.HandoverReports.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Handover"] = handover?.StatusId ?? 0;
-
-            var training = await _context.TrainingHandovers.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Training"] = training?.StatusId ?? 0;
-
-            var techDoc = await _context.TechnicalDocHandovers.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["TechDoc"] = techDoc?.StatusId ?? 0;
-
-            var acceptance = await _context.AcceptanceReports.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Acceptance"] = acceptance?.StatusId ?? 0;
-
-            var liquidation = await _context.LiquidationReports.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Liquidation"] = liquidation?.StatusId ?? 0;
-
-            return statuses;
-        }
+        private Task<Dictionary<string, int>> GetProjectStepStatuses(int projectId)
+            => Services.ProjectStepStatusReader.GetStatusesAsync(_context, projectId);
 
         // Helper: Nạp dữ liệu NDA của bước 2 theo sản phẩm CNTB nguồn.
         // Đặt ViewBag.NdaContent (nội dung riêng của sản phẩm, nếu có) và ViewBag.NdaBenB (tên người bán).
@@ -637,23 +586,8 @@ namespace TechExchangeApp.Controllers
         }
 
         // Helper: Bước 2 (NDA) có áp dụng cho hồ sơ không, suy từ cấu hình bảo mật ban đầu của sản phẩm CNTB nguồn.
-        private async Task<bool> GetProjectRequiresNda(int projectId)
-        {
-            var tech = await _context.TechTransferRequests.AsNoTracking()
-                .Where(x => x.ProjectId == projectId)
-                .Select(x => new { x.FromId, x.TypeData })
-                .FirstOrDefaultAsync();
-
-            // Chỉ suy cờ NDA từ sản phẩm CNTB (TypeData == 1). Mặc định khi chưa cấu hình: các bên chưa yêu cầu NDA.
-            if (tech?.FromId == null || (tech.TypeData ?? 1) != 1) return false;
-
-            var requires = await _context.SanPhamCNTBs.AsNoTracking()
-                .Where(p => p.ID == tech.FromId.Value)
-                .Select(p => p.RequiresNDA)
-                .FirstOrDefaultAsync();
-
-            return requires == true;
-        }
+        private Task<bool> GetProjectRequiresNda(int projectId)
+            => Services.ProjectStepStatusReader.GetRequiresNdaAsync(_context, projectId);
 
         // Helper: Build step navigation list
         private List<TechExchangeApp.ViewModel.ProjectStepNavVm> BuildStepNavigation(Dictionary<string, int> statuses, bool requiresNda = true)

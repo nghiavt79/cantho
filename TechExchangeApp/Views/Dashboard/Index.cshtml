@@ -138,7 +138,7 @@
                                         <span class="badge bg-secondary">@project.RoleName</span>
                                     </td>
                                     <td data-label="@Html.Text("dash.col.currentStep")">
-                                        @* Tên bước lưu trong DB là tiếng Việt — tra theo SỐ bước hiển thị (1..6) thay vì dùng chuỗi đó. *@
+                                        @* Tên bước tra theo số bước (1..14), bước 5 và 6 gộp một ô *@
                                         <strong>@Html.Text(project.CurrentStepNumber == 5 ? "dash.step.5" : $"workflow.step.{project.CurrentStepNumber}")</strong>
                                     </td>
                                     <td data-label="@Html.Text("dash.col.status")">
