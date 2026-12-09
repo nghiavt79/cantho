@@ -1,0 +1,164 @@
+@model List<TechExchangeApp.Entities.EmailLog>
+@using TechExchangeApp.Entities
+@{
+    ViewData["Title"] = "Nhật ký gửi email";
+    var sources = (List<string>)ViewBag.Sources;
+    var source = (string?)ViewBag.Source;
+    var status = (int?)ViewBag.Status;
+    int currentPage = ViewBag.Page, totalPages = ViewBag.TotalPages, totalCount = ViewBag.TotalCount;
+    string PageUrl(int p) => Url.Action("Email", "LogAdmin", new
+    {
+        area = "Cms", keyword = (string?)ViewBag.Keyword, source, status, projectId = (int?)ViewBag.ProjectId,
+        fromDate = (string?)ViewBag.FromDate, toDate = (string?)ViewBag.ToDate, page = p
+    })!;
+}
+
+@if (ViewBag.TableMissing == true)
+{
+    <div class="alert alert-danger">Chưa có bảng EmailLogs nên hệ thống chưa ghi được nhật ký. Chạy script <code>Scripts/add-email-logs.sql</code> trên máy chủ CSDL.</div>
+}
+@if (ViewBag.EmailEnabled == false)
+{
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle me-1"></i>
+        Kênh email thông báo đang <strong>tắt</strong> (tham số NOTIFICATION_ENABLE_EMAIL): thư thông báo các bước giao dịch không được gửi. Mã OTP, đặt lại mật khẩu, mã đăng nhập vẫn gửi bình thường.
+    </div>
+}
+
+<div class="card card-outline card-primary shadow-sm mb-3">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-search me-1"></i> Tìm kiếm</h3>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small mb-1">Từ khóa</label>
+                <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm" placeholder="Email người nhận, tiêu đề, lý do..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small mb-1">Chức năng</label>
+                <select name="source" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var s in sources)
+                    {
+                        <option value="@s" selected="@(s == source)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small mb-1">Kết quả</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(status == 1)">Máy chủ thư đã nhận</option>
+                    <option value="2" selected="@(status == 2)">Lỗi</option>
+                    <option value="3" selected="@(status == 3)">Không gửi</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label fw-semibold small mb-1">Mã hồ sơ</label>
+                <input type="number" name="projectId" value="@ViewBag.ProjectId" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small mb-1">Từ ngày</label>
+                <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small mb-1">Đến ngày</label>
+                <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary btn-sm me-2"><i class="fas fa-search me-1"></i> Tìm kiếm</button>
+                <a href="@Url.Action("Email", "LogAdmin", new { area = "Cms" })" class="btn btn-outline-secondary btn-sm"><i class="fas fa-undo me-1"></i> Đặt lại</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card card-outline card-info shadow-sm">
+    <div class="card-header">
+        <h3 class="card-title mb-0"><i class="fas fa-envelope me-1"></i> Nhật ký gửi email</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:150px">Thời gian</th>
+                    <th style="width:170px">Chức năng</th>
+                    <th style="width:220px">Người nhận</th>
+                    <th>Tiêu đề</th>
+                    <th style="width:170px">Kết quả</th>
+                    <th style="min-width:280px">Lý do / phản hồi máy chủ thư</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Không có nhật ký phù hợp.</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>
+                            @item.Source
+                            @if (item.ProjectId.HasValue)
+                            {
+                                <div class="small text-muted">Hồ sơ #@item.ProjectId</div>
+                            }
+                        </td>
+                        <td class="text-break">@(string.IsNullOrEmpty(item.ToEmail) ? "(không có email)" : item.ToEmail)</td>
+                        <td class="text-break">@item.Subject</td>
+                        <td>
+                            @if (item.Status == EmailLog.Accepted)
+                            {
+                                <span class="badge bg-success">Máy chủ thư đã nhận</span>
+                            }
+                            else if (item.Status == EmailLog.Failed)
+                            {
+                                <span class="badge bg-danger">Lỗi</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Không gửi</span>
+                            }
+                            @if (item.Attempts > 0)
+                            {
+                                <div class="small text-muted">@item.Attempts lần thử, @((item.DurationMs / 1000.0).ToString("0.0")) giây</div>
+                            }
+                        </td>
+                        <td class="text-break">
+                            @if (!string.IsNullOrEmpty(item.Reason))
+                            {
+                                <div class="fw-semibold">@item.Reason</div>
+                            }
+                            @if (!string.IsNullOrEmpty(item.Detail))
+                            {
+                                <div class="small text-muted">@item.Detail</div>
+                            }
+                            @if (!string.IsNullOrEmpty(item.MessageId))
+                            {
+                                <div class="small text-muted">Message-ID: @item.MessageId</div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <small class="text-muted">
+            <strong>@totalCount</strong> bản ghi. "Máy chủ thư đã nhận" nghĩa là Sàn đã chuyển thư thành công; nếu người nhận vẫn không thấy, kiểm tra hộp thư rác và thư báo trả lại trong hộp thư gửi (SMTP_EMAIL).
+        </small>
+        @if (totalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var i = Math.Max(1, currentPage - 3); i <= Math.Min(totalPages, currentPage + 3); i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")"><a class="page-link" href="@PageUrl(i)">@i</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

@@ -17,18 +17,18 @@ namespace TechExchangeApp.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly Services.IWorkflowService _workflowService;
         private readonly IOtpEmailService _otpEmailService;
-        private readonly IConfiguration _configuration;
+        private readonly ISystemParameterService _sysParams;
         private readonly Services.INotificationQueueService _notifQueue;
 
         public AcceptanceController(AppDbContext context, UserManager<ApplicationUser> userManager,
             Services.IWorkflowService workflowService, IOtpEmailService otpEmailService,
-            IConfiguration configuration, Services.INotificationQueueService notifQueue)
+            ISystemParameterService sysParams, Services.INotificationQueueService notifQueue)
         {
             _context = context;
             _userManager = userManager;
             _workflowService = workflowService;
             _otpEmailService = otpEmailService;
-            _configuration = configuration;
+            _sysParams = sysParams;
             _notifQueue = notifQueue;
         }
 
@@ -255,12 +255,9 @@ namespace TechExchangeApp.Controllers
 
                 // Send email
                 var email = user.Email;
-                if (!string.IsNullOrEmpty(email))
-                {
-                    var fullName = user.FullName ?? user.UserName ?? "User";
-                    var role = side == "benA" ? "Bên A" : "Bên B";
-                    await _otpEmailService.SendOtpAsync(email, fullName, otp, role, projectId);
-                }
+                var fullName = user.FullName ?? user.UserName ?? "User";
+                var role = side == "benA" ? "Bên A" : "Bên B";
+                await _otpEmailService.SendOtpAsync(email, fullName, otp, role, projectId, "biên bản nghiệm thu");
 
                 var masked = !string.IsNullOrEmpty(email)
                     ? email[..2] + "***" + email[email.IndexOf('@')..]
@@ -289,7 +286,7 @@ namespace TechExchangeApp.Controllers
                 var user = await _context.Users.FindAsync(userId);
                 var userName = user?.FullName ?? user?.UserName ?? "User";
 
-                var isTestMode = _configuration.GetValue<bool>("ESign:TestMode");
+                var isTestMode = await _sysParams.GetBoolAsync(Configuration.ParameterKeys.EsignTestMode);
                 bool otpOk;
 
                 if (isTestMode)

@@ -14,13 +14,13 @@ namespace TechExchangeApp.Services
     {
         private readonly AppDbContext _context;
         private readonly ILogger<ESignGateway> _logger;
-        private readonly IConfiguration _configuration;
+        private readonly ISystemParameterService _sysParams;
 
-        public ESignGateway(AppDbContext context, ILogger<ESignGateway> logger, IConfiguration configuration)
+        public ESignGateway(AppDbContext context, ILogger<ESignGateway> logger, ISystemParameterService sysParams)
         {
             _context = context;
             _logger = logger;
-            _configuration = configuration;
+            _sysParams = sysParams;
         }
 
         public async Task<bool> IsProjectNdaSignedAsync(int projectId, int buyerUserId)
@@ -115,9 +115,7 @@ namespace TechExchangeApp.Services
             // TODO: Integrate with SMS gateway
             // await _smsService.SendAsync(phoneNumber, $"Your OTP code: {otp}");
 
-            // For testing, return OTP (remove in production)
-            var isTestMode = _configuration.GetValue<bool>("ESign:TestMode", true);
-            return isTestMode ? otp : null;
+            return otp; // nơi gọi gửi mã này qua email hoặc SMS
         }
 
         public async Task<bool> VerifyOtpAsync(long signatureId, string otpCode)
@@ -128,7 +126,7 @@ namespace TechExchangeApp.Services
 
             // In production, verify against stored hash
             // For now, simple comparison (testing mode)
-            var isTestMode = _configuration.GetValue<bool>("ESign:TestMode", true);
+            var isTestMode = await _sysParams.GetBoolAsync(Configuration.ParameterKeys.EsignTestMode);
             if (isTestMode)
             {
                 // In test mode, accept any 6-digit code

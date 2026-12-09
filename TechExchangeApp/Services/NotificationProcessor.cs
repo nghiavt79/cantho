@@ -51,6 +51,10 @@ namespace TechExchangeApp.Services
                     "[Notification #{Id}] Channel {Channel} is disabled — skipping send, marking delivered for bell.",
                     notification.Id, channel);
 
+                if (channel == NotificationChannel.Email)
+                    await _emailSender.LogSkippedAsync(notification.Target, notification.Title, "Thông báo",
+                        "Kênh email thông báo đang tắt (tham số NOTIFICATION_ENABLE_EMAIL).", notification.ProjectId);
+
                 // Still mark as Success so the bell picks it up
                 notification.Status   = (int)NotificationStatus.Success;
                 notification.SentDate = DateTime.UtcNow;
@@ -94,7 +98,9 @@ namespace TechExchangeApp.Services
                         await _emailSender.SendAsync(
                             notification.Target,
                             notification.Title ?? "(no subject)",
-                            notification.Content ?? "");
+                            notification.Content ?? "",
+                            "Thông báo",
+                            projectId: notification.ProjectId);
                         break;
 
                     case NotificationChannel.Sms:
@@ -140,9 +146,12 @@ namespace TechExchangeApp.Services
             {
                 // ── Failure ──────────────────────────────────────────────────
                 notification.RetryCount++;
-                notification.LastError = ex.Message.Length > 1000
-                    ? ex.Message[..1000]
+                var error = ex is EmailSendException && ex.InnerException != null
+                    ? $"{ex.Message} ({ex.InnerException.Message})"
                     : ex.Message;
+                notification.LastError = error.Length > 1000
+                    ? error[..1000]
+                    : error;
 
                 notification.Status = notification.RetryCount < maxRetry && ex is not SmsPermanentException
                     ? (int)NotificationStatus.Pending   // will retry

@@ -23,7 +23,7 @@ namespace TechExchangeApp.Controllers
         private readonly Services.INotificationQueueService _notifQueue;
         private readonly ILegalReviewService _legalReviewService;
         private readonly OtpSettings _otpSettings;
-        private readonly IConfiguration _configuration;
+        private readonly ISystemParameterService _sysParams;
 
         public NegotiationController(
             AppDbContext context,
@@ -35,7 +35,7 @@ namespace TechExchangeApp.Controllers
             Services.INotificationQueueService notifQueue,
             ILegalReviewService legalReviewService,
             IOptions<OtpSettings> otpSettings,
-            IConfiguration configuration)
+            ISystemParameterService sysParams)
         {
             _context = context;
             _userManager = userManager;
@@ -46,7 +46,7 @@ namespace TechExchangeApp.Controllers
             _notifQueue = notifQueue;
             _legalReviewService = legalReviewService;
             _otpSettings = otpSettings.Value;
-            _configuration = configuration;
+            _sysParams = sysParams;
         }
 
         private int GetCurrentUserId()
@@ -347,7 +347,7 @@ namespace TechExchangeApp.Controllers
                     if (string.IsNullOrEmpty(email))
                         return Json(new { success = false, message = "Không tìm thấy email. Vui lòng liên hệ quản trị viên." });
 
-                    await _otpEmailService.SendOtpAsync(email, fullName, otp, role, dto.ProjectId);
+                    await _otpEmailService.SendOtpAsync(email, fullName, otp, role, dto.ProjectId, "biên bản thương lượng");
                     var maskedEmail = email.Length > 3 ? email[..3] + "***" + email[email.IndexOf('@')..] : email;
                     return Json(new { success = true, channel = "email", message = $"OTP đã gửi đến {maskedEmail}. Có hiệu lực {expiryMinutes} phút." });
                 }
@@ -397,7 +397,7 @@ namespace TechExchangeApp.Controllers
                 }
 
                 // TestMode: accept any 6-digit OTP
-                var isTestMode = _configuration.GetValue<bool>("ESign:TestMode", false);
+                var isTestMode = await _sysParams.GetBoolAsync(ParameterKeys.EsignTestMode);
                 if (!isTestMode && storedOtp != dto.Otp.Trim())
                     return Json(new { success = false, message = "OTP không đúng. Vui lòng kiểm tra lại." });
 

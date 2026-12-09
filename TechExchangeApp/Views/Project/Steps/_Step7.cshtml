@@ -3,7 +3,7 @@
 @using TechExchangeApp.Interfaces
 @using Microsoft.EntityFrameworkCore
 @inject TechExchangeApp.Data.AppDbContext DbCtx
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject TechExchangeApp.Interfaces.ISystemParameterService SysParams
 @inject TechExchangeApp.Interfaces.IContractSigningService SigningSvc
 
 @{
@@ -243,7 +243,7 @@
                 </div>
             </div>
         }
-        else if (contract.StatusId < 3 && !Configuration.GetValue<bool>("Signing:TestMode"))
+        else if (contract.StatusId < 3 && !await SysParams.GetBoolAsync(TechExchangeApp.Configuration.ParameterKeys.SigningTestMode))
         {
             <div class="alert alert-warning d-flex gap-2 align-items-center">
                 <i class="fas fa-exclamation-triangle fa-2x"></i>
@@ -509,7 +509,7 @@
                                             </div>
                                         </div>
                                         <div id="buyerSmsSection" class="mb-3" style="display:none;">
-                                            <label class="form-label small">Số điện thoại nhận OTP:</label>
+                                            <label class="form-label small">Số điện thoại nhận OTP (bỏ trống nếu tài khoản đã có số điện thoại):</label>
                                             <input type="tel" class="form-control" id="buyerPhoneNumber" placeholder="0912345678" />
                                         </div>
                                         <div id="buyerStep1">
@@ -609,7 +609,7 @@
                                             </div>
                                         </div>
                                         <div id="sellerSmsSection" class="mb-3" style="display:none;">
-                                            <label class="form-label small">Số điện thoại nhận OTP:</label>
+                                            <label class="form-label small">Số điện thoại nhận OTP (bỏ trống nếu tài khoản đã có số điện thoại):</label>
                                             <input type="tel" class="form-control" id="sellerPhoneNumber" placeholder="0912345678" />
                                         </div>
                                         <div id="sellerStep1">
@@ -708,11 +708,6 @@
         const channel = document.querySelector(`input[name="${role}OtpChannel"]:checked`)?.value || 'email';
         const phoneNumber = document.getElementById(`${role}PhoneNumber`)?.value || '';
 
-        if (channel === 'sms' && !phoneNumber) {
-            s7_toast('Vui lòng nhập số điện thoại nhận OTP.', 'warning');
-            return;
-        }
-
         const endpoint = role === 'buyer' ? '/Signing/BuyerStart' : '/Signing/SellerStart';
         const btn = event.target.closest('button');
         const origHtml = btn.innerHTML;
@@ -729,10 +724,7 @@
 
             if (d.success) {
                 s7_requestIds[role] = d.requestId;
-                const sentMsg = channel === 'email'
-                    ? 'Mã OTP đã được gửi đến email của bạn.'
-                    : `Mã OTP đã được gửi đến số ${phoneNumber}.`;
-                s7_toast(sentMsg, 'info');
+                s7_toast(d.message, 'info');
 
                 document.getElementById(`${role}Step1`).classList.add('d-none');
                 document.getElementById(`${role}Step2`).classList.remove('d-none');

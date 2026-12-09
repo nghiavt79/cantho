@@ -94,7 +94,7 @@ namespace TechExchangeApp.Services
 
             try
             {
-                await _emailSender.SendAsync(user.Email!, subject, body);
+                await _emailSender.SendAsync(user.Email, subject, body, "Đặt lại mật khẩu");
                 _logger.LogInformation("[PasswordReset] Đã gửi link đặt lại mật khẩu cho UserId={UserId}", user.Id);
             }
             catch (Exception ex)

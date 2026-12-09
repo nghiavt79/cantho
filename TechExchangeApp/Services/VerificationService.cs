@@ -41,7 +41,7 @@ namespace TechExchangeApp.Services
 
             var subject = "[Sàn giao dịch công nghệ Cần Thơ] Xác thực địa chỉ Email của bạn";
             var body = BuildOtpEmailBody(user.FullName ?? user.UserName!, otp, "Email");
-            await _email.SendAsync(user.Email, subject, body, isHtml: true);
+            await _email.SendAsync(user.Email, subject, body, "Xác thực email tài khoản");
 
             _logger.LogInformation("[VerifyEmail] OTP {Otp} sent to {Email}", otp, user.Email);
             return true;

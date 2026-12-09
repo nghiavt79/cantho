@@ -114,12 +114,12 @@ namespace TechExchangeApp.Controllers
 
             try
             {
-                await _emailSender.SendAsync(to, subject, body, isHtml: true);
+                await _emailSender.SendAsync(to, subject, body, "Gửi thử (TestEmail)");
                 return Content($"✅ Test email sent successfully to: {to}\nTime: {DateTime.Now:HH:mm:ss}", "text/plain");
             }
             catch (Exception ex)
             {
-                return Content($"❌ Failed to send email to: {to}\n\nError: {ex.Message}\n\nCheck SYS_PARAMETERS: SMTP_HOST, SMTP_PORT, SMTP_EMAIL, SMTP_PASSWORD", "text/plain");
+                return Content($"❌ Failed to send email to: {to}\n\nError: {ex.Message}\n{ex.InnerException?.Message}\n\nCheck SYS_PARAMETERS: SMTP_HOST, SMTP_PORT, SMTP_EMAIL, SMTP_PASSWORD", "text/plain");
             }
         }
 

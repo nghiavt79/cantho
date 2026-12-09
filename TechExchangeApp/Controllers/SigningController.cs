@@ -23,7 +23,6 @@ namespace TechExchangeApp.Controllers
         private readonly Services.PdfSigningService _pdfSigner;
         private readonly Services.HtmlToPdfService  _htmlToPdf;
         private readonly IWebHostEnvironment        _env;
-        private readonly bool                       _signingTestMode; // Added
         private readonly Services.EContracts.IEContractSigningService _eContract;
         private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache _cache;
 
@@ -35,7 +34,6 @@ namespace TechExchangeApp.Controllers
             Services.PdfSigningService pdfSigner,
             Services.HtmlToPdfService htmlToPdf,
             IWebHostEnvironment env,
-            IConfiguration config, // Added IConfiguration
             Services.EContracts.IEContractSigningService eContract,
             Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
         {
@@ -51,10 +49,10 @@ namespace TechExchangeApp.Controllers
             _pdfSigner  = pdfSigner;
             _htmlToPdf  = htmlToPdf;
             _env        = env;
-            _signingTestMode = config.GetValue<bool>("Signing:TestMode"); // Added
-            if (_signingTestMode) // Added
-                _logger.LogWarning("⚠️ Signing:TestMode=true — status updates skipped for testing"); // Added
         }
+
+        private Task<bool> IsSigningTestModeAsync() =>
+            _sysParams.GetBoolAsync(Configuration.ParameterKeys.SigningTestMode);
 
         private int GetUserId()
         {
@@ -106,13 +104,14 @@ namespace TechExchangeApp.Controllers
 
         // ─── POST /Signing/BuyerStart  (AJAX) ─────────────────────────────────
         [HttpPost, IgnoreAntiforgeryToken]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> BuyerStart([FromBody] SignContractDto dto)
         {
             try
             {
                 var userId = GetUserId();
                 var ip     = HttpContext.Connection.RemoteIpAddress?.ToString();
-                var (ok, msg, reqId) = await _signing.StartBuyerOtpAsync(dto.ContractId, userId, ip);
+                var (ok, msg, reqId) = await _signing.StartBuyerOtpAsync(dto.ContractId, userId, ip, dto.Channel, dto.PhoneNumber);
                 return Json(new { success = ok, message = msg, requestId = reqId });
             }
             catch (Exception ex)
@@ -136,7 +135,7 @@ namespace TechExchangeApp.Controllers
                 // Notify on successful sign
                 if (ok)
                 {
-                    if (!_signingTestMode) // TestMode: không update status, không notify
+                    if (!await IsSigningTestModeAsync()) // TestMode: không update status, không notify
                     {
                         var contract = await _context.ProjectContracts.FindAsync(dto.ContractId);
                         if (contract?.ProjectId != null)
@@ -167,13 +166,14 @@ namespace TechExchangeApp.Controllers
 
         // ─── POST /Signing/SellerStart  (AJAX – OTP) ──────────────────────────
         [HttpPost, IgnoreAntiforgeryToken]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> SellerStart([FromBody] SignContractDto dto)
         {
             try
             {
                 var userId = GetUserId();
                 var ip     = HttpContext.Connection.RemoteIpAddress?.ToString();
-                var (ok, msg, reqId) = await _signing.StartSellerOtpAsync(dto.ContractId, userId, ip);
+                var (ok, msg, reqId) = await _signing.StartSellerOtpAsync(dto.ContractId, userId, ip, dto.Channel, dto.PhoneNumber);
                 return Json(new { success = ok, message = msg, requestId = reqId });
             }
             catch (Exception ex)
@@ -197,7 +197,7 @@ namespace TechExchangeApp.Controllers
                 // Notify on successful sign
                 if (ok)
                 {
-                    if (!_signingTestMode)
+                    if (!await IsSigningTestModeAsync())
                     {
                         var contract = await _context.ProjectContracts.FindAsync(dto.ContractId);
                         if (contract?.ProjectId != null)
@@ -753,7 +753,8 @@ namespace TechExchangeApp.Controllers
                 _context.ContractSignatures.Add(sig);
 
                 // Update contract status (bỏ qua khi TestMode)
-                if (!_signingTestMode)
+                var signingTestMode = await IsSigningTestModeAsync();
+                if (!signingTestMode)
                 {
                     if (contract.StatusId == (int)TechExchangeApp.Enums.ContractStatus.ReadyToSign)
                     {
@@ -767,7 +768,7 @@ namespace TechExchangeApp.Controllers
                 await _context.SaveChangesAsync();
 
                 // Check if both signed (bỏ qua khi TestMode)
-                if (!_signingTestMode)
+                if (!signingTestMode)
                     await _signing.TryCompleteStep7Async(contract.ProjectId, dto.ContractId);
 
                 await _audit.AppendAsync("ContractSignature", sig.Id.ToString(),

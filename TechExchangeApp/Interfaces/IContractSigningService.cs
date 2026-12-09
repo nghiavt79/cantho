@@ -5,13 +5,13 @@ namespace TechExchangeApp.Interfaces
     public interface IContractSigningService
     {
         /// <summary>Initiate OTP e-sign flow for Buyer.</summary>
-        Task<(bool ok, string message, int requestId)> StartBuyerOtpAsync(int contractId, int userId, string? ipAddress);
+        Task<(bool ok, string message, int requestId)> StartBuyerOtpAsync(int contractId, int userId, string? ipAddress, string? channel, string? phoneNumber);
 
         /// <summary>Verify OTP and record completed Buyer signature.</summary>
         Task<(bool ok, string message)> ConfirmBuyerOtpAsync(int requestId, int userId, string otpCode, string? ipAddress, string? userAgent);
 
         /// <summary>Initiate OTP e-sign flow for Seller.</summary>
-        Task<(bool ok, string message, int requestId)> StartSellerOtpAsync(int contractId, int userId, string? ipAddress);
+        Task<(bool ok, string message, int requestId)> StartSellerOtpAsync(int contractId, int userId, string? ipAddress, string? channel, string? phoneNumber);
 
         /// <summary>Verify OTP and record completed Seller signature.</summary>
         Task<(bool ok, string message)> ConfirmSellerOtpAsync(int requestId, int userId, string otpCode, string? ipAddress, string? userAgent);

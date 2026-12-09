@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text;
+using TechExchangeApp.Configuration;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
 using TechExchangeApp.Enums;
@@ -18,7 +19,7 @@ namespace TechExchangeApp.Services
         private readonly IWorkflowService         _workflow;
         private readonly ISystemParameterService  _sysParams;
         private readonly IOtpEmailService         _otpEmail;
-        private readonly IConfiguration            _configuration;
+        private readonly ISmsSender                _sms;
         private readonly PdfSigningService         _pdfSigner;
         private readonly HtmlToPdfService          _htmlToPdf;
         private readonly IWebHostEnvironment       _env;
@@ -29,7 +30,7 @@ namespace TechExchangeApp.Services
             ISigningProviderFactory providerFactory, IHashService hash,
             IContractAuditService audit, IWorkflowService workflow,
             ISystemParameterService sysParams, IOtpEmailService otpEmail,
-            IConfiguration configuration,
+            ISmsSender sms,
             PdfSigningService pdfSigner, HtmlToPdfService htmlToPdf,
             IWebHostEnvironment env,
             ILogger<ContractSigningService> logger)
@@ -45,13 +46,13 @@ namespace TechExchangeApp.Services
             _workflow        = workflow;
             _sysParams       = sysParams;
             _otpEmail        = otpEmail;
-            _configuration   = configuration;
+            _sms             = sms;
             _logger          = logger;
         }
 
         // ─── Buyer OTP e-sign ─────────────────────────────────────────────────
         public async Task<(bool ok, string message, int requestId)> StartBuyerOtpAsync(
-            int contractId, int userId, string? ipAddress)
+            int contractId, int userId, string? ipAddress, string? channel, string? phoneNumber)
         {
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null)
@@ -59,19 +60,12 @@ namespace TechExchangeApp.Services
             if (EContracts.EContractSigning.IsEContract(contract))
                 return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
-            if (!_configuration.GetValue<bool>("Signing:TestMode") &&
+            if (!await _sysParams.GetBoolAsync(ParameterKeys.SigningTestMode) &&
                 contract.StatusId < (int)ContractStatus.ReadyToSign)
                 return (false, "Hợp đồng chưa ở trạng thái ReadyToSign.", 0);
 
             var user = await _context.Users.FindAsync(userId);
             if (user == null) return (false, "Không tìm thấy người dùng.", 0);
-
-            var email    = user.Email ?? "";
-            var phone    = user.PhoneNumber ?? "";
-            var fullName = user.FullName ?? user.UserName ?? "Người dùng";
-
-            if (string.IsNullOrEmpty(email) && string.IsNullOrEmpty(phone))
-                return (false, "Tài khoản chưa có email hoặc số điện thoại.", 0);
 
             var otpTtl = await _sysParams.GetIntAsync("ESIGN_OTP_TTL_SECONDS", 300);
 
@@ -83,10 +77,8 @@ namespace TechExchangeApp.Services
             _logger.LogInformation("Step7 Buyer OTP for user {UserId}: {Otp}", userId, otp);
 
             // Always send OTP via email
-            if (!string.IsNullOrEmpty(email))
-            {
-                await _otpEmail.SendOtpAsync(email, fullName, otp, "Buyer", contract.ProjectId);
-            }
+            var (sent, sentTo) = await SendSigningOtpAsync(user, otp, "Buyer", contract.ProjectId, channel, phoneNumber);
+            if (!sent) return (false, sentTo, 0);
 
             var req = new ContractSignatureRequest
             {
@@ -105,23 +97,23 @@ namespace TechExchangeApp.Services
             await _audit.AppendAsync("ContractSignatureRequest", req.Id.ToString(),
                 "BuyerOtpStarted", new { userId, challengeRef }, userId, ipAddress);
 
-            var maskedEmail = !string.IsNullOrEmpty(email) && email.Length > 3
-                ? email[..3] + "***" + email[email.IndexOf('@')..]
-                : email;
-            return (true, $"OTP đã gửi đến {maskedEmail}. Hiệu lực {otpTtl / 60} phút.", req.Id);
+            return (true, $"OTP đã gửi đến {sentTo}. Hiệu lực {otpTtl / 60} phút.", req.Id);
         }
 
         public async Task<(bool ok, string message)> ConfirmBuyerOtpAsync(
             int requestId, int userId, string otpCode, string? ipAddress, string? userAgent)
         {
             var req = await _context.ContractSignatureRequests.FindAsync(requestId);
-            if (req == null || req.StatusId != (int)ContractSignatureStatus.Pending)
-                return (false, "Phiên ký không hợp lệ hoặc đã hết hạn.");
+            if (req == null || req.UserId != userId || req.StatusId != (int)ContractSignatureStatus.Pending)
+                return (false, "Phiên ký không hợp lệ hoặc đã hết hạn. Vui lòng bấm Gửi lại để nhận mã mới.");
+            var otpTtl = await _sysParams.GetIntAsync("ESIGN_OTP_TTL_SECONDS", 300);
+            if (DateTime.UtcNow > req.CreatedDate.AddSeconds(otpTtl))
+                return (false, "Mã OTP đã hết hạn. Vui lòng bấm Gửi lại để nhận mã mới.");
             if (EContracts.EContractSigning.IsEContract(await _context.ProjectContracts.FindAsync(req.ContractId)))
                 return (false, EContracts.EContractSigning.BlockedMessage);
 
             // Verify OTP
-            var isTestMode = _configuration.GetValue<bool>("ESign:TestMode", true);
+            var isTestMode = await _sysParams.GetBoolAsync(ParameterKeys.EsignTestMode);
             bool otpOk;
             if (isTestMode)
             {
@@ -142,7 +134,7 @@ namespace TechExchangeApp.Services
                 req.ErrorMessage = "Mã OTP không đúng.";
                 req.UpdatedDate = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
-                return (false, "Mã OTP không đúng hoặc đã hết hạn.");
+                return (false, "Mã OTP không đúng. Vui lòng bấm Gửi lại để nhận mã mới.");
             }
 
             // Record signature artifact
@@ -168,7 +160,7 @@ namespace TechExchangeApp.Services
 
             // Check if both parties signed — skip khi TestMode
             var contract2 = await _context.ProjectContracts.FindAsync(req.ContractId);
-            var testMode2 = _configuration.GetValue<bool>("Signing:TestMode");
+            var testMode2 = await _sysParams.GetBoolAsync(ParameterKeys.SigningTestMode);
             if (contract2 != null && !testMode2)
                 await TryCompleteStep7Async(contract2.ProjectId, req.ContractId);
             else if (testMode2)
@@ -184,7 +176,7 @@ namespace TechExchangeApp.Services
 
         // ─── Seller OTP e-sign ────────────────────────────────────────────────
         public async Task<(bool ok, string message, int requestId)> StartSellerOtpAsync(
-            int contractId, int userId, string? ipAddress)
+            int contractId, int userId, string? ipAddress, string? channel, string? phoneNumber)
         {
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null)
@@ -192,19 +184,12 @@ namespace TechExchangeApp.Services
             if (EContracts.EContractSigning.IsEContract(contract))
                 return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
-            if (!_configuration.GetValue<bool>("Signing:TestMode") &&
+            if (!await _sysParams.GetBoolAsync(ParameterKeys.SigningTestMode) &&
                 contract.StatusId < (int)ContractStatus.ReadyToSign)
                 return (false, "Hợp đồng chưa ở trạng thái ReadyToSign.", 0);
 
             var user = await _context.Users.FindAsync(userId);
             if (user == null) return (false, "Không tìm thấy người dùng.", 0);
-
-            var email    = user.Email ?? "";
-            var phone    = user.PhoneNumber ?? "";
-            var fullName = user.FullName ?? user.UserName ?? "Người dùng";
-
-            if (string.IsNullOrEmpty(email) && string.IsNullOrEmpty(phone))
-                return (false, "Tài khoản chưa có email hoặc số điện thoại.", 0);
 
             var otpTtl = await _sysParams.GetIntAsync("ESIGN_OTP_TTL_SECONDS", 300);
 
@@ -214,10 +199,8 @@ namespace TechExchangeApp.Services
 
             _logger.LogInformation("Step7 Seller OTP for user {UserId}: {Otp}", userId, otp);
 
-            if (!string.IsNullOrEmpty(email))
-            {
-                await _otpEmail.SendOtpAsync(email, fullName, otp, "Seller", contract.ProjectId);
-            }
+            var (sent, sentTo) = await SendSigningOtpAsync(user, otp, "Seller", contract.ProjectId, channel, phoneNumber);
+            if (!sent) return (false, sentTo, 0);
 
             var req = new ContractSignatureRequest
             {
@@ -236,22 +219,22 @@ namespace TechExchangeApp.Services
             await _audit.AppendAsync("ContractSignatureRequest", req.Id.ToString(),
                 "SellerOtpStarted", new { userId, challengeRef }, userId, ipAddress);
 
-            var maskedEmail = !string.IsNullOrEmpty(email) && email.Length > 3
-                ? email[..3] + "***" + email[email.IndexOf('@')..]
-                : email;
-            return (true, $"OTP đã gửi đến {maskedEmail}. Hiệu lực {otpTtl / 60} phút.", req.Id);
+            return (true, $"OTP đã gửi đến {sentTo}. Hiệu lực {otpTtl / 60} phút.", req.Id);
         }
 
         public async Task<(bool ok, string message)> ConfirmSellerOtpAsync(
             int requestId, int userId, string otpCode, string? ipAddress, string? userAgent)
         {
             var req = await _context.ContractSignatureRequests.FindAsync(requestId);
-            if (req == null || req.StatusId != (int)ContractSignatureStatus.Pending)
-                return (false, "Phiên ký không hợp lệ hoặc đã hết hạn.");
+            if (req == null || req.UserId != userId || req.StatusId != (int)ContractSignatureStatus.Pending)
+                return (false, "Phiên ký không hợp lệ hoặc đã hết hạn. Vui lòng bấm Gửi lại để nhận mã mới.");
+            var otpTtl = await _sysParams.GetIntAsync("ESIGN_OTP_TTL_SECONDS", 300);
+            if (DateTime.UtcNow > req.CreatedDate.AddSeconds(otpTtl))
+                return (false, "Mã OTP đã hết hạn. Vui lòng bấm Gửi lại để nhận mã mới.");
             if (EContracts.EContractSigning.IsEContract(await _context.ProjectContracts.FindAsync(req.ContractId)))
                 return (false, EContracts.EContractSigning.BlockedMessage);
 
-            var isTestMode = _configuration.GetValue<bool>("ESign:TestMode", true);
+            var isTestMode = await _sysParams.GetBoolAsync(ParameterKeys.EsignTestMode);
             bool otpOk;
             if (isTestMode)
             {
@@ -270,7 +253,7 @@ namespace TechExchangeApp.Services
                 req.ErrorMessage = "Mã OTP không đúng.";
                 req.UpdatedDate  = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
-                return (false, "Mã OTP không đúng hoặc đã hết hạn.");
+                return (false, "Mã OTP không đúng. Vui lòng bấm Gửi lại để nhận mã mới.");
             }
 
             var sig = new ContractSignature
@@ -295,7 +278,7 @@ namespace TechExchangeApp.Services
 
             // Check if both parties signed — skip khi TestMode
             var contract3 = await _context.ProjectContracts.FindAsync(req.ContractId);
-            var testMode3 = _configuration.GetValue<bool>("Signing:TestMode");
+            var testMode3 = await _sysParams.GetBoolAsync(ParameterKeys.SigningTestMode);
             if (contract3 != null && !testMode3)
                 await TryCompleteStep7Async(contract3.ProjectId, req.ContractId);
             else if (testMode3)
@@ -655,6 +638,34 @@ namespace TechExchangeApp.Services
         }
 
         // ─── Helper: hash OTP for storage/comparison ──────────────────────────
+        /// <summary>Gửi mã OTP ký hợp đồng theo kênh người dùng chọn (email hoặc sms). ok = true: text là nơi nhận đã che; ok = false: text là lý do.</summary>
+        private async Task<(bool ok, string text)> SendSigningOtpAsync(
+            ApplicationUser user, string otp, string role, int projectId, string? channel, string? phoneNumber)
+        {
+            if (string.Equals(channel, "sms", StringComparison.OrdinalIgnoreCase))
+            {
+                var phone = string.IsNullOrWhiteSpace(user.PhoneNumber) ? phoneNumber?.Trim() : user.PhoneNumber.Trim();
+                if (string.IsNullOrEmpty(phone))
+                    return (false, "Tài khoản chưa có số điện thoại. Vui lòng nhập số điện thoại nhận OTP.");
+                try
+                {
+                    await _sms.SendAsync(phone, $"[MEKONGX.VN] Mã OTP của bạn trên web mekongx.vn là {otp}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Step7 OTP SMS failed for user {UserId}", user.Id);
+                    return (false, "Không gửi được tin nhắn SMS. Vui lòng thử lại hoặc chọn nhận mã qua email.");
+                }
+                return (true, "số điện thoại " + (phone.Length > 4 ? new string('*', phone.Length - 4) + phone[^4..] : phone));
+            }
+
+            var email    = user.Email ?? "";
+            var fullName = user.FullName ?? user.UserName ?? "Người dùng";
+            await _otpEmail.SendOtpAsync(email, fullName, otp, role, projectId, "hợp đồng");
+            var at = email.IndexOf('@');
+            return (true, "email " + (at > 3 ? email[..3] + "***" + email[at..] : email));
+        }
+
         private static string HashOtp(string otp)
         {
             using var sha256 = SHA256.Create();

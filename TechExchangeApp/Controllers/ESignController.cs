@@ -118,7 +118,7 @@ namespace TechExchangeApp.Controllers
                     if (string.IsNullOrEmpty(email))
                         return Json(new { success = false, message = "Không tìm thấy email. Vui lòng liên hệ quản trị viên." });
 
-                    await _otpEmailService.SendOtpAsync(email, fullName, otp, "NDA Signer", dto?.ProjectId ?? 0);
+                    await _otpEmailService.SendOtpAsync(email, fullName, otp, "NDA Signer", dto?.ProjectId ?? 0, "thỏa thuận bảo mật (NDA)");
                     var maskedEmail = email.Length > 3 ? email[..3] + "***" + email[email.IndexOf('@')..] : email;
                     return Json(new { success = true, channel = "email",
                         message = $"OTP đã gửi đến {maskedEmail}. Có hiệu lực 5 phút." });

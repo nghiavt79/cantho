@@ -406,7 +406,7 @@ namespace TechExchangeApp.Controllers.FrontEnd
 </table>
 <p style='margin-top:16px;color:#888;font-size:12px;'>Email này được gửi tự động từ hệ thống Sàn giao dịch công nghệ Cần Thơ.</p>";
 
-                        await _emailSender.SendAsync(adminEmail, subject, body, isHtml: true);
+                        await _emailSender.SendAsync(adminEmail, subject, body, "Nhu cầu công nghệ mới");
                         _logger.LogInformation("[PhieuYeuCau] Email sent to {Admin} for PhieuYeuCauId={Id}", adminEmail, p.PhieuYeuCauId);
                     }
                     catch (Exception ex)

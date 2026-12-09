@@ -397,7 +397,8 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             {
                 await HttpContext.RequestServices.GetRequiredService<TechExchangeApp.Interfaces.IEmailSender>()
                     .SendAsync(phieu.Email, "Nhu cầu bị trả về",
-                        $"Nhu cầu '{WebUtility.HtmlEncode(entity.Title)}' bị trả về. Lý do: {WebUtility.HtmlEncode(reason)}");
+                        $"Nhu cầu '{WebUtility.HtmlEncode(entity.Title)}' bị trả về. Lý do: {WebUtility.HtmlEncode(reason)}",
+                        "Trả về nhu cầu");
             }
             catch (Exception ex)
             {

@@ -38,6 +38,10 @@ namespace TechExchangeApp.Configuration
         public const string OtpResendCooldownSeconds   = "OTP_RESEND_COOLDOWN_SECONDS";
         public const string OtpMaxAttemptVerify        = "OTP_MAX_ATTEMPT_VERIFY";
 
+        // ── CHẾ ĐỘ THỬ KHI KÝ (chỉ bật trên máy thử) ─────────────────────────
+        public const string EsignTestMode   = "ESIGN_TEST_MODE";   // true = nhập 6 số bất kỳ đều qua bước OTP; mặc định false
+        public const string SigningTestMode = "SIGNING_TEST_MODE"; // true = ký hợp đồng không kiểm tra, không đổi trạng thái hồ sơ; mặc định false
+
         // ── NOTIFICATION ─────────────────────────────────────────────────────
         public const string NotificationBatchSize       = "NOTIFICATION_BATCH_SIZE";
         public const string NotificationIntervalSeconds = "NOTIFICATION_PROCESS_INTERVAL_SECONDS";

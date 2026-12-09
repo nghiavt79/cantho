@@ -56,7 +56,8 @@ namespace TechExchangeApp.Controllers
             try
             {
                 await _email.SendAsync(email, "Mã xác thực đăng nhập CMS",
-                    $"<p>Mã xác thực vào trang quản trị Sàn giao dịch công nghệ: <b style=\"font-size:20px\">{code}</b></p><p>Mã có hiệu lực 5 phút. Không chia sẻ mã này cho người khác.</p>");
+                    $"<p>Mã xác thực vào trang quản trị Sàn giao dịch công nghệ: <b style=\"font-size:20px\">{code}</b></p><p>Mã có hiệu lực 5 phút. Không chia sẻ mã này cho người khác.</p>",
+                    "Mã đăng nhập CMS");
                 TempData["MfaInfo"] = "Đã gửi mã tới " + Mask(email) + ".";
             }
             catch (Exception ex)
