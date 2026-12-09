@@ -633,6 +633,17 @@
                             </ul>
                         </article>
                         <article>
+                            <h4>Ký bằng mã OTP</h4>
+                            <p>Dùng khi ký biên bản thương lượng, hợp đồng (bên là cá nhân) và biên bản nghiệm thu.</p>
+                            <ul>
+                                <li>Chỉ đúng bên mua và bên bán của hồ sơ mới ký được, mỗi bên ký phần của mình.</li>
+                                <li>Mã gửi tới email trong hồ sơ tài khoản; chọn SMS thì gửi tới số điện thoại trong hồ sơ tài khoản (chỉ dùng số nhập tay khi tài khoản chưa có số). Kiểm tra email, số điện thoại thật ở mục Người dùng trước khi ký.</li>
+                                <li>Mã ký hợp đồng có hiệu lực theo ESIGN_OTP_TTL_SECONDS (mặc định 300 giây). Nhập sai hoặc hết hạn thì bấm "Gửi lại" để lấy mã mới.</li>
+                                <li>Người dùng báo không nhận được mã: mở Nhật ký gửi email, tìm theo email người nhận để xem kết quả và lý do. Biên bản nghiệm thu chỉ gửi mã qua email.</li>
+                                <li>Vận hành thật: ESIGN_TEST_MODE = false, SIGNING_TEST_MODE = false, NOTIFICATION_ENABLE_EMAIL = true.</li>
+                            </ul>
+                        </article>
+                        <article>
                             <h4>Ký số từ xa</h4>
                             <p>Ký bằng USB Token dùng được ngay. Ký số từ xa cần tài khoản của tổ chức chứng thực (VNPT, Viettel hoặc FPT).</p>
                             <ul>

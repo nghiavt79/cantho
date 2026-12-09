@@ -2,7 +2,7 @@
   1. Chuyển chế độ thử khi ký từ appsettings.json (ESign:TestMode, Signing:TestMode) sang Tham số hệ thống:
      - ESIGN_TEST_MODE   : true = nhập 6 số bất kỳ đều qua bước OTP. Vận hành thật phải false.
      - SIGNING_TEST_MODE : true = ký hợp đồng không kiểm tra, không chuyển bước hồ sơ. Vận hành thật phải false.
-     Không ghi đè giá trị đã nhập trên CMS; thiếu tham số thì ứng dụng coi là false.
+     Script đặt cả hai về false để chạy thật.
   2. Bật NOTIFICATION_ENABLE_EMAIL = true để gửi email thông báo các bước giao dịch.
      Chỉ thông báo tạo sau khi bật mới được gửi; thông báo cũ không gửi lại.
   Chạy lại nhiều lần không sao. Bắt buộc -f 65001:
@@ -26,5 +26,9 @@ SET Val = N'true', Activated = 1,
     Description = N'Bật gửi email thông báo các bước giao dịch (true/false). Mã OTP, xác thực tài khoản, đặt lại mật khẩu luôn được gửi, không phụ thuộc tham số này'
 WHERE Name = N'NOTIFICATION_ENABLE_EMAIL';
 
-SELECT Name, Val, Activated FROM dbo.SYS_PARAMETERS
+UPDATE dbo.SYS_PARAMETERS
+SET Val = N'false', Activated = 1
+WHERE Name IN (N'ESIGN_TEST_MODE', N'SIGNING_TEST_MODE');
+
+SELECT CAST(Name AS nvarchar(30)) AS Name, CAST(Val AS nvarchar(20)) AS Val, Activated FROM dbo.SYS_PARAMETERS
 WHERE Name IN (N'ESIGN_TEST_MODE', N'SIGNING_TEST_MODE', N'NOTIFICATION_ENABLE_EMAIL');
