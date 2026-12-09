@@ -226,6 +226,19 @@ namespace TechExchangeApp.Controllers
             }
         }
 
+        /// <summary>Bên A = bên mua (người tạo hồ sơ), Bên B = bên bán đã chọn.</summary>
+        private async Task<bool> IsSigningSideAsync(int projectId, string side, int userId)
+        {
+            var project = await _context.Projects.FindAsync(projectId);
+            if (project == null || userId <= 0) return false;
+            return side switch
+            {
+                "benA" => project.CreatedBy == userId,
+                "benB" => project.SelectedSellerId == userId,
+                _      => false
+            };
+        }
+
         // POST: /Acceptance/SendOtp (AJAX)
         [HttpPost, IgnoreAntiforgeryToken]
         [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")] // pentest 10/2026
@@ -236,6 +249,8 @@ namespace TechExchangeApp.Controllers
                 var userId = GetCurrentUserId();
                 var user = await _context.Users.FindAsync(userId);
                 if (user == null) return Json(new { success = false, message = "Không tìm thấy user." });
+                if (!await IsSigningSideAsync(projectId, side, userId))
+                    return Json(new { success = false, message = "Bạn không có quyền ký biên bản này." });
 
                 var entity = await _context.AcceptanceReports
                     .FirstOrDefaultAsync(x => x.ProjectId == projectId);
@@ -285,6 +300,8 @@ namespace TechExchangeApp.Controllers
                 var userId = GetCurrentUserId();
                 var user = await _context.Users.FindAsync(userId);
                 var userName = user?.FullName ?? user?.UserName ?? "User";
+                if (!await IsSigningSideAsync(projectId, side, userId))
+                    return Json(new { success = false, message = "Bạn không có quyền ký biên bản này." });
 
                 var isTestMode = await _sysParams.GetBoolAsync(Configuration.ParameterKeys.EsignTestMode);
                 bool otpOk;

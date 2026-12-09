@@ -308,10 +308,11 @@ namespace TechExchangeApp.Controllers
             }
         }
 
-        // ─── POST /Signing/MockCallback  (dev-only: simulates CA callback) ───
+        // ─── POST /Signing/MockCallback  (giả lập CA, chỉ chạy khi SIGNING_TEST_MODE = true) ───
         [HttpPost, AllowAnonymous, IgnoreAntiforgeryToken]
         public async Task<IActionResult> MockCallback([FromBody] ProviderCallbackDto dto)
         {
+            if (!await IsSigningTestModeAsync()) return NotFound();
             try
             {
                 _logger.LogWarning("🧪 MockCallback received for ref={Ref}", dto.RequestRef);
@@ -373,6 +374,8 @@ namespace TechExchangeApp.Controllers
                     return Json(new { success = false, message = "Hợp đồng không tồn tại." });
                 if (Services.EContracts.EContractSigning.IsEContract(contract))
                     return Json(new { success = false, message = Services.EContracts.EContractSigning.BlockedMessage });
+                if ((await GetEContractRoleAsync(contractId)).role is not (1 or 2))
+                    return Json(new { success = false, message = "Bạn không có quyền ký hợp đồng này." });
 
                 // ─ Priority 1: uploaded PDF file
                 byte[] pdfBytes = Array.Empty<byte>();

@@ -57,6 +57,8 @@ namespace TechExchangeApp.Services
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null)
                 return (false, "Không tìm thấy hợp đồng.", 0);
+            if (!await IsPartyAsync(contract.ProjectId, userId, isBuyer: true))
+                return (false, "Bạn không có quyền ký hợp đồng này.", 0);
             if (EContracts.EContractSigning.IsEContract(contract))
                 return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
@@ -181,6 +183,8 @@ namespace TechExchangeApp.Services
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null)
                 return (false, "Không tìm thấy hợp đồng.", 0);
+            if (!await IsPartyAsync(contract.ProjectId, userId, isBuyer: false))
+                return (false, "Bạn không có quyền ký hợp đồng này.", 0);
             if (EContracts.EContractSigning.IsEContract(contract))
                 return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
@@ -298,6 +302,10 @@ namespace TechExchangeApp.Services
         {
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null) return (false, "Không tìm thấy hợp đồng.", 0);
+            if (!await IsPartyAsync(contract.ProjectId, userId, isBuyer: false))
+                return (false, "Bạn không có quyền ký hợp đồng này.", 0);
+            if (!await CanUseRemoteCAAsync())
+                return (false, "Ký số từ xa chưa được cấu hình. Vui lòng chọn cách ký khác.", 0);
             if (EContracts.EContractSigning.IsEContract(contract))
                 return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
@@ -357,6 +365,10 @@ namespace TechExchangeApp.Services
         {
             var contract = await _context.ProjectContracts.FindAsync(contractId);
             if (contract == null) return (false, "Không tìm thấy hợp đồng.", 0);
+            if (!await IsPartyAsync(contract.ProjectId, userId, isBuyer: true))
+                return (false, "Bạn không có quyền ký hợp đồng này.", 0);
+            if (!await CanUseRemoteCAAsync())
+                return (false, "Ký số từ xa chưa được cấu hình. Vui lòng chọn cách ký khác.", 0);
             if (EContracts.EContractSigning.IsEContract(contract))
                 return (false, EContracts.EContractSigning.BlockedMessage, 0);
 
@@ -414,8 +426,16 @@ namespace TechExchangeApp.Services
             byte[]? signedPdfBytes, string? certSerial, string? certSubject,
             string? certIssuer, string? rawPayload)
         {
+            // Phiên ký OTP có RequestRef, CallbackSecret = null: không chặn rỗng thì ai cũng gọi được callback để ký thay
+            if (string.IsNullOrEmpty(requestRef) || string.IsNullOrEmpty(callbackSecret))
+            {
+                _logger.LogWarning("Callback: thiếu RequestRef hoặc CallbackSecret.");
+                return false;
+            }
+
             var req = await _context.ContractSignatureRequests
-                .FirstOrDefaultAsync(r => r.RequestRef == requestRef && r.Provider == provider);
+                .FirstOrDefaultAsync(r => r.RequestRef == requestRef && r.Provider == provider
+                    && r.StatusId == (int)ContractSignatureStatus.Pending);
 
             if (req == null)
             {
@@ -638,6 +658,19 @@ namespace TechExchangeApp.Services
         }
 
         // ─── Helper: hash OTP for storage/comparison ──────────────────────────
+        /// <summary>Người ký đúng là bên mua (người tạo hồ sơ) hoặc bên bán đã chọn của hồ sơ.</summary>
+        private async Task<bool> IsPartyAsync(int projectId, int userId, bool isBuyer)
+        {
+            var project = await _context.Projects.FindAsync(projectId);
+            return project != null && userId > 0
+                && (isBuyer ? project.CreatedBy : project.SelectedSellerId) == userId;
+        }
+
+        /// <summary>SIGNING_MODE chưa phải PRODUCTION thì nhà cung cấp chỉ ký giả lập: chỉ cho dùng khi bật SIGNING_TEST_MODE.</summary>
+        private async Task<bool> CanUseRemoteCAAsync() =>
+            string.Equals((await _sysParams.GetAsync("SIGNING_MODE"))?.Trim(), "PRODUCTION", StringComparison.OrdinalIgnoreCase)
+            || await _sysParams.GetBoolAsync(ParameterKeys.SigningTestMode);
+
         /// <summary>Gửi mã OTP ký hợp đồng theo kênh người dùng chọn (email hoặc sms). ok = true: text là nơi nhận đã che; ok = false: text là lý do.</summary>
         private async Task<(bool ok, string text)> SendSigningOtpAsync(
             ApplicationUser user, string otp, string role, int projectId, string? channel, string? phoneNumber)
