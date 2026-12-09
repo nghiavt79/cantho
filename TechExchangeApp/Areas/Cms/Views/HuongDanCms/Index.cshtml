@@ -639,7 +639,7 @@
                                 <li>Chỉ đúng bên mua và bên bán của hồ sơ mới ký được, mỗi bên ký phần của mình.</li>
                                 <li>Mã gửi tới email trong hồ sơ tài khoản; chọn SMS thì gửi tới số điện thoại trong hồ sơ tài khoản (chỉ dùng số nhập tay khi tài khoản chưa có số). Kiểm tra email, số điện thoại thật ở mục Người dùng trước khi ký.</li>
                                 <li>Mã ký hợp đồng có hiệu lực theo ESIGN_OTP_TTL_SECONDS (mặc định 300 giây). Nhập sai hoặc hết hạn thì bấm "Gửi lại" để lấy mã mới.</li>
-                                <li>Người dùng báo không nhận được mã: mở Nhật ký gửi email, tìm theo email người nhận để xem kết quả và lý do. Biên bản nghiệm thu chỉ gửi mã qua email.</li>
+                                <li>Người dùng báo không nhận được mã: mở Nhật ký, nhập email người nhận vào ô Từ khóa để xem kết quả và lý do. Biên bản nghiệm thu chỉ gửi mã qua email.</li>
                                 <li>Vận hành thật: ESIGN_TEST_MODE = false, SIGNING_TEST_MODE = false, NOTIFICATION_ENABLE_EMAIL = true.</li>
                             </ul>
                         </article>
@@ -737,18 +737,14 @@
                                 <li>Lọc theo thời gian, tài khoản hoặc chức năng để khoanh vùng vấn đề.</li>
                                 <li>Sự kiện "Tải tệp": ai tải tệp hồ sơ giao dịch, hợp đồng, giấy tờ xác minh, tệp chat, lúc nào, từ địa chỉ IP nào. Người chưa đăng nhập ghi là "(khách)".</li>
                                 <li>Sự kiện "Đăng nhập", "Đăng xuất", "Đăng nhập không thành công": mỗi lần đăng nhập, đăng xuất, nhập sai mật khẩu, đăng nhập khi tài khoản bị khóa hoặc đang tạm khóa do nhập sai nhiều lần, xác thực lớp 2 vào CMS; kèm tên đăng nhập, thời gian, địa chỉ IP. Lọc "Đăng nhập không thành công" theo IP để phát hiện dò mật khẩu.</li>
+                                <li>Người dùng báo không nhận được email: nhập email của họ vào ô Từ khóa để xem thư có được gửi không và lý do. Không ghi nội dung thư vì có thể chứa mã OTP.
+                                    <ul>
+                                        <li>"Gửi email": máy chủ thư đã nhận. Nếu người nhận vẫn không thấy, nhắc kiểm tra hộp thư rác và xem thư báo trả lại trong hộp thư gửi (SMTP_EMAIL); dùng Message-ID để tra với đơn vị quản trị máy chủ thư.</li>
+                                        <li>"Gửi email không thành công": xem lý do trong nội dung, thường là sai cấu hình SMTP, không kết nối được máy chủ thư hoặc địa chỉ người nhận bị từ chối.</li>
+                                        <li>"Không gửi email": kênh email thông báo đang tắt, bật lại bằng tham số NOTIFICATION_ENABLE_EMAIL.</li>
+                                    </ul>
+                                </li>
                                 <li>Không dùng nhật ký thay cho báo cáo nghiệp vụ chính thức nếu dữ liệu chưa đối chiếu.</li>
-                            </ul>
-                        </article>
-                        <article>
-                            <h4>Nhật ký gửi email</h4>
-                            <p>Dùng khi người dùng báo không nhận được email: xem thư có được gửi không và lý do.</p>
-                            <ul>
-                                <li>Mọi email của Sàn đều được ghi: thời gian, chức năng, người nhận, tiêu đề, kết quả, lý do. Không lưu nội dung thư vì có thể chứa mã OTP.</li>
-                                <li>"Máy chủ thư đã nhận": Sàn đã chuyển thư thành công. Nếu người nhận vẫn không thấy, nhắc kiểm tra hộp thư rác và xem thư báo trả lại trong hộp thư gửi (SMTP_EMAIL); dùng Message-ID để tra với đơn vị quản trị máy chủ thư.</li>
-                                <li>"Lỗi": xem cột lý do, thường là sai cấu hình SMTP, không kết nối được máy chủ thư hoặc địa chỉ người nhận bị từ chối.</li>
-                                <li>"Không gửi": kênh email thông báo đang tắt, bật lại bằng tham số NOTIFICATION_ENABLE_EMAIL.</li>
-                                <li>Nếu không có dòng nào thì thư chưa được yêu cầu gửi. Thư của eContract do MobiFone gửi nên không có ở đây.</li>
                             </ul>
                         </article>
                         <article>

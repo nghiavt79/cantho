@@ -1,6 +1,6 @@
 namespace TechExchangeApp.Interfaces
 {
-    /// <summary>Đầu mối gửi email duy nhất của hệ thống; mỗi lần gọi đều ghi bảng EmailLogs.</summary>
+    /// <summary>Đầu mối gửi email duy nhất của hệ thống; mỗi lần gọi đều ghi bảng Log (CMS > Nhật ký).</summary>
     public interface IEmailSender
     {
         /// <summary>Gửi email. Lỗi thì ném EmailSendException (Message viết cho người dùng đọc).</summary>

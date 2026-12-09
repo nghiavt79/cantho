@@ -14,27 +14,36 @@ namespace TechExchangeApp.Services
     {
         private readonly ISystemParameterService _params;
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly IHttpContextAccessor _http;
         private readonly ILogger<GmailEmailSender> _logger;
 
-        public GmailEmailSender(ISystemParameterService @params, IServiceScopeFactory scopeFactory, ILogger<GmailEmailSender> logger)
+        // EventID dùng chung danh mục trang CMS "Nhật ký"
+        public const int EventSent    = 9;  // máy chủ thư đã nhận (chưa chắc đã vào hộp thư người nhận)
+        public const int EventFailed  = 10;
+        public const int EventSkipped = 11; // không gửi vì kênh email đang tắt
+
+        public GmailEmailSender(ISystemParameterService @params, IServiceScopeFactory scopeFactory,
+            IHttpContextAccessor http, ILogger<GmailEmailSender> logger)
         {
             _params = @params;
             _scopeFactory = scopeFactory;
+            _http = http;
             _logger = logger;
         }
 
         public async Task SendAsync(string? to, string subject, string body, string source, bool isHtml = true, int? projectId = null)
         {
-            var log = new EmailLog { Source = source, ToEmail = to, Subject = subject, ProjectId = projectId };
+            var log = new EmailLogInfo();
+            var actor = GetActor();
+            var eventId = EventFailed;
             var watch = Stopwatch.StartNew();
             try
             {
                 log.Detail = await SendCoreAsync(to, subject, body, isHtml, log);
-                log.Status = EmailLog.Accepted;
+                eventId = EventSent;
             }
             catch (Exception ex)
             {
-                log.Status = EmailLog.Failed;
                 log.Reason = DescribeError(ex);
                 log.Detail = ex is EmailSendException ? null : $"{ex.GetType().Name}: {ex.Message}";
                 _logger.LogWarning(ex, "[Email] {Source} to {To} failed: {Error}", source, to, ex.Message);
@@ -42,19 +51,18 @@ namespace TechExchangeApp.Services
             }
             finally
             {
-                log.DurationMs = (int)watch.ElapsedMilliseconds;
-                await WriteLogAsync(log);
+                var parts = new List<string> { eventId == EventSent ? "Máy chủ thư đã nhận" : $"Lý do: {log.Reason}" };
+                if (!string.IsNullOrEmpty(log.Detail)) parts.Add($"Phản hồi: {Trunc(log.Detail, 800)}");
+                if (log.Attempts > 0) parts.Add($"{log.Attempts} lần thử, {watch.Elapsed.TotalSeconds:0.0} giây");
+                if (!string.IsNullOrEmpty(log.MessageId)) parts.Add($"Message-ID: {log.MessageId}");
+                await WriteLogAsync(eventId, actor, source, to, subject, projectId, string.Join(" | ", parts));
             }
         }
 
         public Task LogSkippedAsync(string? to, string? subject, string source, string reason, int? projectId = null) =>
-            WriteLogAsync(new EmailLog
-            {
-                Source = source, ToEmail = to, Subject = subject, ProjectId = projectId,
-                Status = EmailLog.Skipped, Reason = reason
-            });
+            WriteLogAsync(EventSkipped, GetActor(), source, to, subject, projectId, $"Lý do: {reason}");
 
-        private async Task<string?> SendCoreAsync(string? to, string subject, string body, bool isHtml, EmailLog log)
+        private async Task<string?> SendCoreAsync(string? to, string subject, string body, bool isHtml, EmailLogInfo log)
         {
             if (string.IsNullOrWhiteSpace(to))
                 throw new EmailSendException("Tài khoản nhận chưa có địa chỉ email.");
@@ -124,26 +132,61 @@ namespace TechExchangeApp.Services
             _                        => "Lỗi khi gửi thư."
         };
 
-        /// <summary>Ghi nhật ký bằng DbContext riêng để không lưu kèm dữ liệu dở dang của nơi gọi; lỗi ghi không làm hỏng việc gửi.</summary>
-        private async Task WriteLogAsync(EmailLog log)
+        private sealed class EmailLogInfo
+        {
+            public string? Reason, Detail, MessageId;
+            public int Attempts;
+        }
+
+        private sealed record Actor(string? UserName, string? Ip, string Domain);
+
+        /// <summary>Lấy người thao tác trước khi gửi, vì gửi thư có thể lâu hơn yêu cầu web; tác vụ nền thì để trống.</summary>
+        private Actor GetActor()
         {
             try
             {
-                log.Source    = Trunc(log.Source, 100)!;
-                log.ToEmail   = Trunc(log.ToEmail, 500);
-                log.Subject   = Trunc(log.Subject, 500);
-                log.Reason    = Trunc(log.Reason, 500);
-                log.Detail    = Trunc(log.Detail, 2000);
-                log.MessageId = Trunc(log.MessageId, 255);
+                var ctx = _http.HttpContext;
+                return new Actor(ctx?.User?.Identity?.Name, ctx?.Connection.RemoteIpAddress?.ToString(), ctx?.Request.Host.Value ?? "");
+            }
+            catch (ObjectDisposedException)
+            {
+                return new Actor(null, null, "");
+            }
+        }
+
+        /// <summary>
+        /// Ghi bảng Log (CMS > Nhật ký) bằng DbContext riêng để không lưu kèm dữ liệu dở dang của nơi gọi; lỗi ghi không làm hỏng việc gửi.
+        /// Không ghi nội dung thư vì có thể chứa mã OTP, liên kết đặt lại mật khẩu.
+        /// </summary>
+        private async Task WriteLogAsync(int eventId, Actor actor, string source, string? to, string? subject, int? projectId, string result)
+        {
+            try
+            {
+                var content = $"[{source}] tới {(string.IsNullOrWhiteSpace(to) ? "(không có email)" : Trunc(to.Trim(), 200))}"
+                    + (projectId.HasValue ? $" | Hồ sơ #{projectId}" : "")
+                    + $" | Tiêu đề: {Trunc(subject, 300)} | {result}";
 
                 using var scope = _scopeFactory.CreateScope();
+                var config = scope.ServiceProvider.GetService<IConfiguration>();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                db.EmailLogs.Add(log);
+                db.Logs.Add(new Log
+                {
+                    FunctionID = 0, // cột NOT NULL
+                    ActTime = DateTime.Now,
+                    EventID = eventId,
+                    Content = Trunc(content, 2000),
+                    ClientIP = Trunc(actor.Ip, 50),
+                    UserName = Trunc(actor.UserName, 50) ?? "(hệ thống)",
+                    Domain = Trunc(actor.Domain, 500) ?? "",
+                    LanguageId = 1,
+                    ParentId = 0,
+                    SiteId = int.TryParse(config?["AppSettings:SiteId"], out var siteId) ? siteId : 1
+                });
                 await db.SaveChangesAsync();
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "[Email] Không ghi được nhật ký gửi email (đã chạy Scripts/add-email-logs.sql chưa?)");
+                _logger.LogWarning(ex, "[Email] Không ghi được nhật ký gửi email");
             }
         }
 

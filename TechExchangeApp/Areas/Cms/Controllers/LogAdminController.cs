@@ -2,10 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechExchangeApp.Areas.Cms.Models;
-using TechExchangeApp.Configuration;
 using TechExchangeApp.Data;
-using TechExchangeApp.Entities;
-using TechExchangeApp.Interfaces;
 
 namespace TechExchangeApp.Areas.Cms.Controllers
 {
@@ -115,64 +112,6 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             return View(items);
         }
 
-        /// <summary>Nhật ký gửi email (bảng EmailLogs): tra lý do người dùng không nhận được thư.</summary>
-        [HttpGet]
-        public async Task<IActionResult> Email(
-            [FromServices] ISystemParameterService parameters,
-            string? keyword, string? source, int? status, int? projectId,
-            DateTime? fromDate, DateTime? toDate, int page = 1)
-        {
-            const int pageSize = 50;
-            ViewBag.Keyword = keyword;
-            ViewBag.Source = source;
-            ViewBag.Status = status;
-            ViewBag.ProjectId = projectId;
-            ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
-            ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
-            ViewBag.EmailEnabled = await parameters.GetBoolAsync(ParameterKeys.NotificationEnableEmail, true);
-
-            var items = new List<EmailLog>();
-            var totalCount = 0;
-            ViewBag.Sources = new List<string>();
-            try
-            {
-                var query = _context.EmailLogs.AsNoTracking();
-                if (!string.IsNullOrWhiteSpace(keyword))
-                {
-                    var kw = keyword.Trim();
-                    query = query.Where(l => (l.ToEmail != null && l.ToEmail.Contains(kw))
-                        || (l.Subject != null && l.Subject.Contains(kw))
-                        || (l.Reason != null && l.Reason.Contains(kw))
-                        || (l.Detail != null && l.Detail.Contains(kw)));
-                }
-                if (!string.IsNullOrWhiteSpace(source)) query = query.Where(l => l.Source == source);
-                if (status.HasValue) query = query.Where(l => l.Status == status.Value);
-                if (projectId.HasValue) query = query.Where(l => l.ProjectId == projectId.Value);
-                if (fromDate.HasValue) query = query.Where(l => l.CreatedAt >= fromDate.Value.Date);
-                if (toDate.HasValue)
-                {
-                    var endDate = toDate.Value.Date.AddDays(1);
-                    query = query.Where(l => l.CreatedAt < endDate);
-                }
-
-                totalCount = await query.CountAsync();
-                page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize)));
-                items = await query.OrderByDescending(l => l.Id)
-                    .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-                ViewBag.Sources = await _context.EmailLogs.AsNoTracking()
-                    .Select(l => l.Source).Distinct().OrderBy(s => s).ToListAsync();
-            }
-            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) // chưa có bảng
-            {
-                ViewBag.TableMissing = true;
-            }
-
-            ViewBag.TotalCount = totalCount;
-            ViewBag.Page = page;
-            ViewBag.TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-            return View(items);
-        }
-
         private static string GetEventName(int? eventId)
         {
             return eventId switch
@@ -185,6 +124,9 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 6 => "Tải tệp",
                 7 => "Đăng nhập không thành công",
                 8 => "Từ chối thao tác",
+                9 => "Gửi email",
+                10 => "Gửi email không thành công",
+                11 => "Không gửi email",
                 _ => eventId?.ToString() ?? ""
             };
         }

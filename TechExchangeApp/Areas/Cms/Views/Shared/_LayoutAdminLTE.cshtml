@@ -124,7 +124,6 @@
                         bool isRoleAdmin = postsCtrl == "RoleAdmin";
                         bool isSysFuncPermissionAdmin = postsCtrl == "SysFuncPermissionAdmin";
                         bool isLogAdmin = postsCtrl == "LogAdmin";
-                        bool isEmailLog = isLogAdmin && ViewContext.RouteData.Values["action"]?.ToString() == "Email";
                         bool isProjectsAdmin = postsCtrl == "ProjectsAdmin";
                         bool isFeedbackAdmin = postsCtrl == "FeedbackAdmin";
                         bool isSupportRequestsAdmin = postsCtrl == "SupportRequestsAdmin";
@@ -410,16 +409,9 @@
                             </li>
                             <li class="nav-item">
                                 <a asp-area="Cms" asp-controller="LogAdmin" asp-action="Index"
-                                   class="nav-link @(isLogAdmin && !isEmailLog ? "active" : "")">
+                                   class="nav-link @(isLogAdmin ? "active" : "")">
                                     <i class="nav-icon fas fa-clipboard-list"></i>
                                     <p>Nhật ký</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-area="Cms" asp-controller="LogAdmin" asp-action="Email"
-                                   class="nav-link @(isEmailLog ? "active" : "")">
-                                    <i class="nav-icon fas fa-envelope"></i>
-                                    <p>Nhật ký gửi email</p>
                                 </a>
                             </li>
                             <li class="nav-item">
