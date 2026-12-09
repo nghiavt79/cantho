@@ -77,7 +77,7 @@ INSERT INTO @s VALUES
  (N'seller.pd.notSelected',      N'Không được chọn',                     N'Not selected'),
  (N'seller.pd.waitBuyer',        N'Chờ buyer chọn',                      N'Awaiting buyer selection'),
  (N'seller.pd.waitQuote',        N'Chờ gửi báo giá',                     N'Awaiting quote submission'),
- (N'seller.pd.rfq',              N'Yêu cầu báo giá (RFQ)',               N'Request for quotation (RFQ)'),
+ (N'seller.pd.rfq',              N'Yêu cầu báo giá',               N'Request for quotation'),
  (N'seller.pd.rfqDesc',          N'Mô tả yêu cầu:',                      N'Requirement description:'),
  (N'seller.pd.viewMyQuote',      N'Xem báo giá của tôi',                 N'View my quote'),
  (N'seller.pd.quoteModalTitle',  N'Gửi Báo Giá',                         N'Submit quote'),
@@ -234,7 +234,7 @@ INSERT INTO @s VALUES
  -- ── 14 tên bước THÔ (khác dash.step.* vốn đánh theo số bước HIỂN THỊ 1-6) ────
  (N'workflow.step.1',  N'Yêu cầu chuyển giao công nghệ',    N'Technology transfer request'),
  (N'workflow.step.2',  N'Thỏa thuận bảo mật (NDA)',         N'Non-disclosure agreement (NDA)'),
- (N'workflow.step.3',  N'Yêu cầu báo giá (RFQ)',            N'Request for quotation (RFQ)'),
+ (N'workflow.step.3',  N'Yêu cầu báo giá',            N'Request for quotation'),
  (N'workflow.step.4',  N'Nộp hồ sơ đề xuất',                N'Proposal submission'),
  (N'workflow.step.5',  N'Đàm phán thương mại',              N'Commercial negotiation'),
  (N'workflow.step.6',  N'Kiểm tra pháp lý',                 N'Legal review'),

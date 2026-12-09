@@ -16,7 +16,8 @@
     <section class="home-v2-search-wrap home-v2-search-wrap--overlap">
         <div class="container">
             <div class="home-v2-search-panel">
-                <div class="home-v2-search-tabs" role="tablist" aria-label="@Html.Text("home.search.groups")">
+                @* Ẩn hàng tab loại theo yêu cầu Trung tâm (09/12/2026): ô tìm kiếm luôn tìm Tất cả. Giữ markup để bật lại khi cần (bỏ hidden). *@
+                <div class="home-v2-search-tabs" role="tablist" aria-label="@Html.Text("home.search.groups")" hidden>
                     <button class="active" type="button" data-search-type="All">@Html.Text("common.all")</button>
                     <button type="button" data-search-type="Technology">@Html.Text("common.technology")</button>
                     <button type="button" data-search-type="Equipment">@Html.Text("common.equipment")</button>

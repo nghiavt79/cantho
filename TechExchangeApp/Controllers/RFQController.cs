@@ -120,7 +120,7 @@ namespace TechExchangeApp.Controllers
 
                 // Notify buyer: RFQ created
                 await _notifQueue.QueueAsync(userId, model.ProjectId,
-                    "RFQ đã tạo",
+                    "Yêu cầu báo giá đã tạo",
                     "Yêu cầu báo giá đã tạo thành công. Hãy mời nhà cung ứng nộp hồ sơ.");
 
                 // Also invite selected suppliers if requested
@@ -406,7 +406,7 @@ namespace TechExchangeApp.Controllers
             if (selectedSellerIds != null && selectedSellerIds.Length > 0)
                 await NotifyAdminsInvitedAsync(rfq.ProjectId!.Value, selectedSellerIds);
 
-            TempData["SuccessMessage"] = $"Đã gửi RFQ đến {selectedSellerIds?.Length ?? 0} nhà cung ứng.";
+            TempData["SuccessMessage"] = $"Đã gửi yêu cầu báo giá đến {selectedSellerIds?.Length ?? 0} nhà cung ứng.";
 
             if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
             {

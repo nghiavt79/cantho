@@ -187,7 +187,7 @@ namespace TechExchangeApp.Controllers
                          }
                          var nextStepMsg = requiresNda
                              ? "Tiến hành bước Thỏa thuận bảo mật (NDA)."
-                             : "Các bên chưa yêu cầu NDA, tiến hành bước Yêu cầu báo giá (RFQ).";
+                             : "Các bên chưa yêu cầu NDA, tiến hành bước Yêu cầu báo giá.";
 
                          // Notify buyer: dossier created, proceed to next step
                          await _notifQueue.QueueAsync(userId, project.Id,

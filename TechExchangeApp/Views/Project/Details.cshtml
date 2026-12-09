@@ -531,7 +531,7 @@ const PD_MSG = {
                         <form id="editStepForm">
                             <input type="hidden" name="__RequestVerificationToken" value="${$('input[name="__RequestVerificationToken"]').val()}" />
                             <div class="mb-3">
-                                <label for="MaRFQ" class="form-label">Mã RFQ</label>
+                                <label for="MaRFQ" class="form-label">Mã yêu cầu báo giá</label>
                                 <input type="text" class="form-control bg-light" name="MaRFQ" readonly />
                             </div>
                             <div class="mb-3">
@@ -886,7 +886,7 @@ const PD_MSG = {
                     
                     // Map labels to form fields
                     var fieldMap = {
-                        'Mã RFQ': 'MaRFQ'
+                        'Mã yêu cầu báo giá': 'MaRFQ'
                     };
                     
                     if (fieldMap[label]) {
