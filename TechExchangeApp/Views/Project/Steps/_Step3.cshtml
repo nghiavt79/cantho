@@ -20,7 +20,7 @@
 <div class="card shadow-sm">
     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
         <h5 class="mb-0">
-            <i class="fas fa-file-invoice"></i> Yêu cầu Báo giá (RFQ)
+            <i class="fas fa-file-invoice"></i> Yêu cầu Báo giá
         </h5>
         @if (rfq != null)
         {
@@ -37,7 +37,7 @@
         {
             <h6 class="border-bottom pb-2 mb-3"><i class="fas fa-file-invoice"></i> Thông tin Yêu cầu Báo giá</h6>
             <dl class="row">
-                <dt class="col-sm-3">Mã RFQ:</dt>
+                <dt class="col-sm-3">Mã yêu cầu báo giá:</dt>
                 <dd class="col-sm-9"><strong>@rfq.MaRFQ</strong></dd>
 
                 <dt class="col-sm-3">Yêu cầu kỹ thuật:</dt>
@@ -446,7 +446,7 @@
             @* No RFQ yet - Show creation form *@
             <div class="alert alert-info">
                 <i class="fas fa-info-circle"></i>
-                <strong>Tạo Yêu cầu Báo giá (RFQ)</strong>
+                <strong>Tạo Yêu cầu Báo giá</strong>
             </div>
 
             <div class="p-4 bg-light border rounded">
@@ -457,10 +457,10 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Mã RFQ</label>
+                            <label class="form-label">Mã yêu cầu báo giá</label>
                             <input type="text" class="form-control bg-light" name="MaRFQ" id="maRFQ"
                                    value="@autoMaRFQ" readonly />
-                            <small class="text-muted">Mã RFQ được tự động sinh</small>
+                            <small class="text-muted">Mã yêu cầu báo giá được tự động sinh</small>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Hạn chót nộp hồ sơ <span class="text-danger">*</span></label>

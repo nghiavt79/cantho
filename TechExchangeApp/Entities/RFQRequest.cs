@@ -10,7 +10,7 @@ namespace TechExchangeApp.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
 
-        [Required(ErrorMessage = "Vui lòng nhập Mã RFQ")]
+        [Required(ErrorMessage = "Vui lòng nhập Mã yêu cầu báo giá")]
         [StringLength(50)]
         public string MaRFQ { get; set; } = null!;
 

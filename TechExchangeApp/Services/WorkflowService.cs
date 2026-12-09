@@ -54,7 +54,7 @@ namespace TechExchangeApp.Services
             {
                 new ProjectStep { ProjectId = projectId, StepNumber = 1, StepName = "Yêu cầu chuyển giao công nghệ", StatusId = 1 }, // InProgress
                 new ProjectStep { ProjectId = projectId, StepNumber = 2, StepName = "Thỏa thuận bảo mật (NDA)", StatusId = 0 },
-                new ProjectStep { ProjectId = projectId, StepNumber = 3, StepName = "Yêu cầu báo giá (RFQ)", StatusId = 0 },
+                new ProjectStep { ProjectId = projectId, StepNumber = 3, StepName = "Yêu cầu báo giá", StatusId = 0 },
                 new ProjectStep { ProjectId = projectId, StepNumber = 4, StepName = "Nộp hồ sơ đề xuất", StatusId = 0 },
                 new ProjectStep { ProjectId = projectId, StepNumber = 5, StepName = "Đàm phán thương mại", StatusId = 0 },
                 new ProjectStep { ProjectId = projectId, StepNumber = 6, StepName = "Kiểm tra pháp lý", StatusId = 0 },
@@ -101,7 +101,7 @@ namespace TechExchangeApp.Services
                     var rfqStep = await _context.ProjectSteps.AsNoTracking()
                         .FirstOrDefaultAsync(s => s.ProjectId == projectId && s.StepNumber == 3);
                     message = $"Hoàn thành bước {currentStep.StepName}; bước {nextStep.StepName}: không áp dụng; "
-                        + $"mở bước {rfqStep?.StepName ?? "Yêu cầu báo giá (RFQ)"}";
+                        + $"mở bước {rfqStep?.StepName ?? "Yêu cầu báo giá"}";
                     toStep = 3;
                 }
 

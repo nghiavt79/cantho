@@ -8,7 +8,7 @@ INSERT INTO @s VALUES
  -- các bước sau dồn số lại — xem DashboardService.BuildDisplaySteps).
  (N'dash.step.1',            N'Yêu cầu chuyển giao công nghệ',                    N'Technology transfer request'),
  (N'dash.step.2',            N'Thỏa thuận bảo mật (NDA)',                         N'Non-disclosure agreement (NDA)'),
- (N'dash.step.3',            N'Yêu cầu báo giá (RFQ)',                            N'Request for quotation (RFQ)'),
+ (N'dash.step.3',            N'Yêu cầu báo giá',                            N'Request for quotation'),
  (N'dash.step.4',            N'Nộp hồ sơ đề xuất',                                N'Proposal submission'),
  (N'dash.step.5',            N'Đàm phán thương mại / Kiểm tra pháp lý hợp đồng',  N'Commercial negotiation / Contract legal review'),
  (N'dash.step.6',            N'Ký hợp đồng',                                      N'Contract signing'),
