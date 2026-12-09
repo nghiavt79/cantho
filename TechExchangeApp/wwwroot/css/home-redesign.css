@@ -1116,6 +1116,11 @@
     padding: 0px 35px 20px 35px;
 }
 
+/* Hàng tab loại đang ẩn (09/12/2026): bù khoảng cách phía trên ô tìm kiếm mà hàng tab từng tạo ra. */
+.home-v2-search-tabs[hidden] + .home-v2-search-form {
+    margin-top: 20px;
+}
+
 .home-v2-search-panel h2,
 .home-v2-card h2,
 .home-v2-process h2,
@@ -2740,6 +2745,10 @@ body.is-chat-open .action-dock-vr-shortcut {
 
     .home-v2-search-panel {
         padding: 20px 16px;
+    }
+
+    .home-v2-search-tabs[hidden] + .home-v2-search-form {
+        margin-top: 0;
     }
 
     .home-v2-search-tabs {
