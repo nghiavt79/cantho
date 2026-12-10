@@ -82,6 +82,9 @@ namespace TechExchangeApp.Services
                 // Email mới phải xác thực lại
                 user.EmailVerified     = false;
                 user.VerificationLevel = user.PhoneVerified ? 1 : 0;
+                // Mã đã gửi về email cũ không được dùng để xác thực email mới (OtpType 1 = email)
+                foreach (var otp in await _context.UserOtps.Where(o => o.UserId == userId && o.OtpType == 1 && !o.IsUsed).ToListAsync())
+                    otp.IsUsed = true;
             }
 
             user.FullName        = model.FullName;

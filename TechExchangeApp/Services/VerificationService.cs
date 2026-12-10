@@ -43,7 +43,7 @@ namespace TechExchangeApp.Services
             var body = BuildOtpEmailBody(user.FullName ?? user.UserName!, otp, "Email");
             await _email.SendAsync(user.Email, subject, body, "Xác thực email tài khoản");
 
-            _logger.LogInformation("[VerifyEmail] OTP {Otp} sent to {Email}", otp, user.Email);
+            _logger.LogInformation("[VerifyEmail] OTP sent to {Email}", user.Email);
             return true;
         }
 
@@ -62,7 +62,7 @@ namespace TechExchangeApp.Services
                 record.SendStatus       = 1;
                 record.ProviderResponse = Trunc(response, 1000);
                 await _context.SaveChangesAsync();
-                _logger.LogInformation("[VerifyPhone] OTP {Otp} sent to {Phone}", otp, user.PhoneNumber);
+                _logger.LogInformation("[VerifyPhone] OTP sent to {Phone}", user.PhoneNumber);
                 return true;
             }
             catch (Exception ex)

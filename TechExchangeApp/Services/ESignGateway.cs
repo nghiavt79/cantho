@@ -109,8 +109,8 @@ namespace TechExchangeApp.Services
             var otp = new Random().Next(100000, 999999).ToString();
 
             // In production, send SMS via SMS gateway (VNPT, Viettel, Twilio)
-            // For now, just log it
-            _logger.LogInformation($"OTP for user {userId} ({phoneNumber}): {otp}");
+            // For now, just log it (không ghi mã OTP vào nhật ký)
+            _logger.LogInformation("OTP created for user {UserId}", userId);
 
             // TODO: Integrate with SMS gateway
             // await _smsService.SendAsync(phoneNumber, $"Your OTP code: {otp}");

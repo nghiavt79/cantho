@@ -76,7 +76,7 @@ namespace TechExchangeApp.Services
             var otpHash = HashOtp(otp);
             var challengeRef = $"BUYER-OTP-{otpHash}"; // store hash for verification
 
-            _logger.LogInformation("Step7 Buyer OTP for user {UserId}: {Otp}", userId, otp);
+            _logger.LogInformation("Step7 Buyer OTP created for user {UserId}", userId);
 
             // Always send OTP via email
             var (sent, sentTo) = await SendSigningOtpAsync(user, otp, "Buyer", contract.ProjectId, channel, phoneNumber);
@@ -201,7 +201,7 @@ namespace TechExchangeApp.Services
             var otpHash = HashOtp(otp);
             var challengeRef = $"SELLER-OTP-{otpHash}";
 
-            _logger.LogInformation("Step7 Seller OTP for user {UserId}: {Otp}", userId, otp);
+            _logger.LogInformation("Step7 Seller OTP created for user {UserId}", userId);
 
             var (sent, sentTo) = await SendSigningOtpAsync(user, otp, "Seller", contract.ProjectId, channel, phoneNumber);
             if (!sent) return (false, sentTo, 0);

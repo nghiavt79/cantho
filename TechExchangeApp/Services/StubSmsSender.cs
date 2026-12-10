@@ -17,7 +17,9 @@ namespace TechExchangeApp.Services
 
         public Task<string?> SendAsync(string to, string message, string? smsId = null)
         {
-            _logger.LogInformation("[SMS-STUB] Would send to {To}: {Message}", to, message);
+            // Che mã OTP 6 số, không để lộ trong nhật ký
+            _logger.LogInformation("[SMS-STUB] Would send to {To}: {Message}", to,
+                System.Text.RegularExpressions.Regex.Replace(message, @"\b\d{6}\b", "******"));
             return Task.FromResult<string?>(null);
         }
     }
