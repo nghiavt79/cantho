@@ -16,6 +16,8 @@ if (builder.Environment.IsDevelopment())
         .PersistKeysToFileSystem(new DirectoryInfo(
             Path.Combine(builder.Environment.ContentRootPath, ".dev-data-protection-keys")));
 }
+var loginKeysSaved = builder.Environment.IsDevelopment()
+    || TechExchangeApp.Infrastructure.LoginKeyStore.TryUse(builder.Services, builder.Environment.ContentRootPath);
 
 // Ghi log hệ thống ra file theo ngày (logs/app-yyyyMMdd.log) – cung cấp cho đơn vị giám sát chất lượng dịch vụ
 var fileLogOptions = builder.Configuration.GetSection("FileLogging").Get<TechExchangeApp.Infrastructure.Logging.FileLoggerOptions>()
@@ -346,6 +348,8 @@ builder.Services.AddHealthChecks()
 
 
 var app = builder.Build();
+if (!loginKeysSaved)
+    app.Logger.LogWarning("Không ghi được App_Data/keys: khởi động lại app pool có thể làm mọi người dùng bị đăng xuất.");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
