@@ -372,7 +372,7 @@
                             else
                             {
                                 <iframe id="s7ContractIframe"
-                                        srcdoc="@contract.HtmlContent"
+                                        srcdoc="@TechExchangeApp.Services.ContractService.DisplayHtml(contract)"
                                         style="width:100%;min-height:500px;border:none;"
                                         title="Xem hợp đồng"
                                         onload="s7_resizeIframe(this)">
@@ -403,7 +403,7 @@
                 </div>
             }
 
-            @if (!status.FullySigned)
+            @if ((isBuyer && !status.BuyerSigned) || (isSeller && !status.SellerSigned))
             {
                 <!-- Legal disclaimer — only show when not fully signed -->
                 <div class="alert alert-info d-flex gap-2 mb-4">
@@ -650,10 +650,10 @@
         <button class="btn btn-outline-secondary step-nav-btn" data-step="@(Model.StepNumber - 1)">
             <i class="fas fa-arrow-left"></i> Quay lại bước trước
         </button>
-        @if (Model.StepNumber < 14 && Model.Steps.Count > Model.StepNumber && Model.Steps[Model.StepNumber].IsAccessible)
+        @if (Model.StepNumber < 14 && Model.Steps.Count > Model.StepNumber && Model.Steps[Model.StepNumber].IsAccessible && Model.Steps[Model.StepNumber].IsVisible)
         {
             <button class="btn btn-primary step-nav-btn" data-step="@(Model.StepNumber + 1)">
-                Tiếp tục bước @(Model.StepNumber + 1) <i class="fas fa-arrow-right"></i>
+                Bước tiếp theo <i class="fas fa-arrow-right"></i>
             </button>
         }
     </div>

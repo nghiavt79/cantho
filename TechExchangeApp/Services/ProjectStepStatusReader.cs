@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TechExchangeApp.Data;
+using TechExchangeApp.Enums;
 
 namespace TechExchangeApp.Services
 {
@@ -18,16 +19,12 @@ namespace TechExchangeApp.Services
 
             var nda = await context.NDAAgreements.FirstOrDefaultAsync(x => x.ProjectId == projectId);
             // NDA is completed when user has agreed to terms
-            statuses["NDA"] = (nda != null && nda.DaDongY) ? 2 : (nda != null ? 1 : 0);
+            statuses["NDA"] = (nda != null && nda.DaDongY) ? 2 : 0;
 
             var rfq = await context.RFQRequests.FirstOrDefaultAsync(x => x.ProjectId == projectId);
             statuses["RFQ"] = rfq?.StatusId ?? 0;
 
-            var proposal = await context.ProposalSubmissions.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Proposal"] = proposal?.StatusId ?? 0;
-
             var negotiation = await context.NegotiationForms.FirstOrDefaultAsync(x => x.ProjectId == projectId);
-            statuses["Negotiation"] = negotiation?.StatusId ?? 0;
 
             var legalReview = await context.LegalReviewForms.FirstOrDefaultAsync(x => x.ProjectId == projectId);
             // Step 6 uses ProjectContracts, not LegalReviewForms – derive status from contract
@@ -35,9 +32,15 @@ namespace TechExchangeApp.Services
                 .Where(x => x.ProjectId == projectId && x.IsActive)
                 .OrderByDescending(x => x.VersionNumber)
                 .FirstOrDefaultAsync();
-            statuses["LegalReview"] = contractForStatus != null ? contractForStatus.StatusId : (legalReview?.StatusId ?? 0);
+            var sellerSelected = await context.Projects.AnyAsync(x => x.Id == projectId && x.SelectedSellerId != null);
 
-            statuses["Signing"] = contractForStatus?.StatusId ?? 0;
+            var done = Evaluate(sellerSelected, negotiation?.StatusId ?? 0, contractForStatus?.StatusId, legalReview?.StatusId ?? 0);
+            statuses["Proposal"] = done.Proposal;
+            statuses["Negotiation"] = done.Negotiation;
+            statuses["LegalReview"] = done.LegalReview;
+            statuses["Signing"] = done.Signing;
+            // Không phải bước: bước Thương lượng đã mở (có biên bản), dùng để mở phần soạn hợp đồng
+            statuses["NegotiationStarted"] = negotiation?.StatusId ?? 0;
 
             var payment = await context.AdvancePaymentConfirmations.FirstOrDefaultAsync(x => x.ProjectId == projectId);
             statuses["AdvancePayment"] = payment?.StatusId ?? 0;
@@ -61,6 +64,23 @@ namespace TechExchangeApp.Services
             statuses["Liquidation"] = liquidation?.StatusId ?? 0;
 
             return statuses;
+        }
+
+        /// <summary>
+        /// Trạng thái hoàn thành của bước 4–7 (0 = chưa xong). Có dữ liệu nháp không tính là xong:
+        /// báo giá phải được bên mua chọn, biên bản thương lượng đủ hai bên ký, hợp đồng đã chốt, hợp đồng đủ hai chữ ký.
+        /// </summary>
+        public static (int Proposal, int Negotiation, int LegalReview, int Signing) Evaluate(
+            bool sellerSelected, int negotiation, int? contract, int legalReview)
+        {
+            var active = contract is null or (int)ContractStatus.Archived ? 0 : contract.Value;
+            var finalized = active >= (int)ContractStatus.ReadyToSign;
+            return (
+                sellerSelected ? (int)ProposalStatus.Selected : 0,
+                // Hợp đồng đã chốt thì thương lượng coi như xong
+                negotiation == (int)NegotiationStatus.Completed || finalized ? (int)NegotiationStatus.Completed : 0,
+                contract.HasValue ? (finalized ? active : 0) : legalReview,
+                active >= (int)ContractStatus.FullySigned ? active : 0);
         }
 
         /// <summary>Bước 2 (NDA) có áp dụng cho hồ sơ không, suy từ cấu hình bảo mật ban đầu của sản phẩm CNTB nguồn.</summary>

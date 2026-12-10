@@ -423,7 +423,7 @@ $(function(){
     // ── NCC auto-fill ──
     function loadNhaCungUng(id){
         if(!id){ $('#ncuDiaChi,#ncuNguoiDaiDien,#ncuChucVu,#ncuPhone,#ncuEmail,#ncuWebsite').val(''); return; }
-        $.getJSON('/cms/SanPhamCNTB/GetNhaCungUng/'+id, function(d){
+        $.getJSON('/QuanLySanPham/NhaCungUngCuaToi', function(d){
             $('#ncuDiaChi').val(d.diaChi||''); $('#ncuNguoiDaiDien').val(d.nguoiDaiDien||'');
             $('#ncuChucVu').val(d.chucVu||''); $('#ncuPhone').val(d.phone||'');
             $('#ncuEmail').val(d.email||''); $('#ncuWebsite').val(d.website||'');

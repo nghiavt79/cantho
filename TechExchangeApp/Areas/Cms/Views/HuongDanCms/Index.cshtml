@@ -647,6 +647,8 @@
                             <h4>Ký số từ xa</h4>
                             <p>Ký bằng USB Token dùng được ngay. Ký số từ xa cần tài khoản của tổ chức chứng thực (VNPT, Viettel hoặc FPT).</p>
                             <ul>
+                                <li>Ký bằng USB Token: Mã số thuế/CCCD trong chứng thư phải trùng Số định danh ở Hồ sơ cá nhân của người ký; tài khoản doanh nghiệp còn phải trùng Mã số thuế trong hồ sơ nhà cung ứng. Chưa khai hoặc khác nhau thì hệ thống không cho ký.</li>
+                                <li>SIGNING_REQUIRE_TRUSTED_CA: mặc định false. Bật true thì chỉ nhận chứng thư do tổ chức chứng thực được máy chủ tin cậy cấp và chưa bị thu hồi; chỉ bật sau khi đã cài chứng thư gốc của các nhà cung cấp chữ ký số lên máy chủ.</li>
                                 <li>SIGNING_PROVIDER_DEFAULT: chọn VNPT, VIETTEL hoặc FPT.</li>
                                 <li>Điền thông tin tài khoản đúng nhà cung cấp: SIGNING_VNPT_API_BASE, SIGNING_VNPT_API_KEY, SIGNING_VNPT_CREDENTIAL (Viettel, FPT có nhóm tham số SIGNING_VIETTEL_…, SIGNING_FPT_… tương tự).</li>
                                 <li>SIGNING_MODE: để TESTING thì ký số từ xa bị khóa (trừ khi bật SIGNING_TEST_MODE); đổi sang PRODUCTION khi đã có tài khoản thật, rồi ký thử một hợp đồng nhiều bên trước khi dùng chính thức.</li>

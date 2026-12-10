@@ -64,6 +64,15 @@ namespace TechExchangeApp.Controllers
                 .FirstOrDefaultAsync();
         }
 
+        /// <summary>Thông tin liên hệ nhà cung ứng của chính tài khoản, để form đăng sản phẩm tự điền.</summary>
+        [HttpGet]
+        public async Task<IActionResult> NhaCungUngCuaToi()
+        {
+            var ncu = await GetCurrentUserSupplierAsync();
+            if (ncu == null) return NotFound();
+            return Json(new { ncu.FullName, ncu.DiaChi, ncu.Phone, ncu.Email, ncu.Website, ncu.NguoiDaiDien, ncu.ChucVu });
+        }
+
         private async Task LoadFormSelectListsAsync(SanPhamCNTBFormVm? model = null)
         {
             ViewBag.XuatXuList     = ToSelectList(await _masterService.GetXuatXuAsync(),    "--- Chọn xuất xứ ---");

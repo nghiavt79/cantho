@@ -381,7 +381,12 @@ namespace TechExchangeApp.Controllers
                 byte[] pdfBytes = Array.Empty<byte>();
                 string pdfSource = "file";
 
-                if (!string.IsNullOrEmpty(contract.OriginalFilePath) &&
+                // PDF tự sinh mà chưa bên nào ký thì sinh lại, để bỏ dòng "Bản nháp" của bản cũ
+                bool staleGenerated = !string.IsNullOrEmpty(contract.HtmlContent)
+                    && contract.OriginalFilePath?.EndsWith("_generated.pdf", StringComparison.OrdinalIgnoreCase) == true
+                    && (string.IsNullOrEmpty(contract.SignedFilePath) || !System.IO.File.Exists(contract.SignedFilePath));
+
+                if (!staleGenerated && !string.IsNullOrEmpty(contract.OriginalFilePath) &&
                     System.IO.File.Exists(contract.OriginalFilePath))
                 {
                     pdfBytes = await System.IO.File.ReadAllBytesAsync(contract.OriginalFilePath);
@@ -390,7 +395,7 @@ namespace TechExchangeApp.Controllers
                 else if (!string.IsNullOrEmpty(contract.HtmlContent))
                 {
                     _logger.LogInformation("ContractHash: no file found, generating PDF from HtmlContent");
-                    pdfBytes = _htmlToPdf.Convert(contract.HtmlContent, contract.Title);
+                    pdfBytes = _htmlToPdf.Convert(Services.ContractService.RemoveDraftMark(contract.HtmlContent), contract.Title);
                     pdfSource = "generated";
 
                     // Cache the generated PDF so signing uses the same bytes
@@ -415,6 +420,9 @@ namespace TechExchangeApp.Controllers
                 int role   = proj?.CreatedBy == userId ? 1 : proj?.SelectedSellerId == userId ? 2 : 0;
                 if (role != 0 && !string.IsNullOrEmpty(certSerial))
                 {
+                    var ownerError = await CheckSignerAsync(userId, certSubject ?? "");
+                    if (ownerError != null) return Json(new { success = false, message = ownerError });
+
                     var source = (!string.IsNullOrEmpty(contract.SignedFilePath) && System.IO.File.Exists(contract.SignedFilePath))
                         ? contract.SignedFilePath
                         : contract.OriginalFilePath!;
@@ -591,6 +599,21 @@ namespace TechExchangeApp.Controllers
             });
         }
 
+        private static string Cut(string s, int max) => s.Length > max ? s[..max] : s;
+
+        /// <summary>Chứng thư có đúng của tài khoản đang ký không; null = đúng, ngược lại là lý do.</summary>
+        private async Task<string?> CheckSignerAsync(int userId, string certSubject)
+        {
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null) return "Không tìm thấy tài khoản.";
+            var supplierTaxCode = user.AccountTypeId == 2
+                ? await _context.NhaCungUngs.AsNoTracking()
+                    .Where(n => n.UserId == userId && n.LanguageId == 1 && n.MaSoThue != null && n.MaSoThue != "")
+                    .OrderBy(n => n.CungUngId).Select(n => n.MaSoThue).FirstOrDefaultAsync()
+                : null;
+            return Services.SignerCertificate.CheckOwner(certSubject, user.SoDinhDanh, supplierTaxCode);
+        }
+
         // ─── POST /Signing/USBTokenSign (receive signed hash from USB Token agent) ──
         [HttpPost, IgnoreAntiforgeryToken]
         public async Task<IActionResult> USBTokenSign([FromBody] USBTokenSignDto dto)
@@ -615,11 +638,58 @@ namespace TechExchangeApp.Controllers
                 if (role == 0)
                     return Json(new { success = false, message = "Bạn không có quyền ký hợp đồng này." });
 
+                var signingTestMode = await IsSigningTestModeAsync();
+                if (!signingTestMode && contract.StatusId is not ((int)TechExchangeApp.Enums.ContractStatus.ReadyToSign
+                        or (int)TechExchangeApp.Enums.ContractStatus.SigningInProgress))
+                    return Json(new { success = false, message = "Hợp đồng chưa sẵn sàng để ký hoặc đã ký xong." });
+                if (!signingTestMode && await _context.ContractSignatures.AnyAsync(s => s.ContractId == contract.Id && s.Role == role && s.VerificationStatus == 1))
+                    return Json(new { success = false, message = "Bên của bạn đã ký hợp đồng này." });
+
+                // Bắt buộc có chữ ký và chứng thư; chứng thư phải đúng mã số thuế/CCCD của bên ký
+                byte[] sigBytes, certBytes;
+                try
+                {
+                    sigBytes  = Convert.FromBase64String(dto.SignatureBase64 ?? "");
+                    certBytes = Convert.FromBase64String(dto.CertificateBase64 ?? "");
+                }
+                catch (FormatException) { sigBytes = []; certBytes = []; }
+                if (sigBytes.Length == 0 || certBytes.Length == 0)
+                    return Json(new { success = false, message = "Không nhận được chữ ký hoặc chứng thư số. Vui lòng ký lại." });
+
+                System.Security.Cryptography.X509Certificates.X509Certificate2 cert;
+                try { cert = new System.Security.Cryptography.X509Certificates.X509Certificate2(certBytes); }
+                catch (System.Security.Cryptography.CryptographicException)
+                { return Json(new { success = false, message = "Chứng thư số không hợp lệ." }); }
+                using var certOwner = cert;
+                var certError = await CheckSignerAsync(userId, cert.Subject)
+                    ?? Services.SignerCertificate.CheckValidity(cert, DateTime.Now,
+                        await _sysParams.GetBoolAsync(Configuration.ParameterKeys.SigningRequireTrustedCa));
+                if (certError != null)
+                {
+                    _logger.LogWarning("USBTokenSign rejected: contract={Id} user={UserId} subject={Subject} reason={Reason}",
+                        contract.Id, userId, cert.Subject, certError);
+                    return Json(new { success = false, message = certError });
+                }
+
                 var sigType = role == 1
                     ? (int)TechExchangeApp.Enums.ContractSignatureType.BuyerUSBToken_Local
                     : (int)TechExchangeApp.Enums.ContractSignatureType.SellerUSBToken_Local;
 
-                // Save signature request
+                // Nhúng chữ ký vào bản hợp đồng đã chuẩn bị ở ContractHash, kiểm tra khớp tài liệu và chứng thư
+                var signedPath = await _pdfSigner.CompleteDeferredAsync(contract.Id, role, contract.ProjectId, sigBytes, certBytes);
+                if (signedPath == null)
+                    return Json(new { success = false, message = "Chữ ký không khớp với hợp đồng hoặc chứng thư số. Vui lòng ký lại." });
+
+                var sigDir = Path.GetDirectoryName(signedPath)!;
+                var stamp  = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+                await System.IO.File.WriteAllBytesAsync(Path.Combine(sigDir, $"sig_usb_{role}_{stamp}.sig"), sigBytes);
+                await System.IO.File.WriteAllBytesAsync(Path.Combine(sigDir, $"cert_usb_{role}_{stamp}.cer"), certBytes);
+
+                contract.SignedFilePath = signedPath;
+                contract.SignedFileName = Path.GetFileName(signedPath);
+                contract.Sha256Signed   = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    await System.IO.File.ReadAllBytesAsync(signedPath))).ToLowerInvariant();
+
                 var req = new TechExchangeApp.Entities.ContractSignatureRequest
                 {
                     ContractId    = dto.ContractId,
@@ -635,105 +705,6 @@ namespace TechExchangeApp.Controllers
                 _context.ContractSignatureRequests.Add(req);
                 await _context.SaveChangesAsync();
 
-                // ─── Handle signature storage ─── 
-                string? signedPath = null;
-                string? sha256Signed = null;
-                string? signatureHex = null;
-
-                var sigDir = Path.Combine(_env.WebRootPath, "uploads", "contracts", $"proj_{contract.ProjectId}", "signed");
-                Directory.CreateDirectory(sigDir);
-
-                // New flow: SignatureBase64 + CertificateBase64 (from LocalSigner)
-                if (!string.IsNullOrEmpty(dto.SignatureBase64))
-                {
-                    var sigBytes = Convert.FromBase64String(dto.SignatureBase64);
-                    signatureHex = BitConverter.ToString(sigBytes).Replace("-", "").ToLowerInvariant();
-
-                    // Save detached signature file (.sig)
-                    var sigFileName = $"sig_usb_{role}_{DateTime.UtcNow:yyyyMMddHHmmss}.sig";
-                    await System.IO.File.WriteAllBytesAsync(Path.Combine(sigDir, sigFileName), sigBytes);
-
-                    // Save certificate file (.cer)
-                    byte[]? certBytes = null;
-                    if (!string.IsNullOrEmpty(dto.CertificateBase64))
-                    {
-                        certBytes = Convert.FromBase64String(dto.CertificateBase64);
-                        var certFileName = $"cert_usb_{role}_{DateTime.UtcNow:yyyyMMddHHmmss}.cer";
-                        await System.IO.File.WriteAllBytesAsync(Path.Combine(sigDir, certFileName), certBytes);
-                    }
-
-                    // Ký số nhúng: đã chuẩn bị ô chữ ký ở ContractHash → nhúng chữ ký vào PDF
-                    if (certBytes != null && System.IO.File.Exists(Path.Combine(_env.WebRootPath, "uploads", "contracts",
-                            $"proj_{contract.ProjectId}", "signed", $"pending_{contract.Id}_{role}.pdf")))
-                    {
-                        signedPath = await _pdfSigner.CompleteDeferredAsync(contract.Id, role, contract.ProjectId, sigBytes, certBytes);
-                        if (signedPath == null)
-                        {
-                            _context.ContractSignatureRequests.Remove(req);
-                            await _context.SaveChangesAsync();
-                            return Json(new { success = false, message = "Chữ ký không khớp với hợp đồng hoặc chứng thư số. Vui lòng ký lại." });
-                        }
-
-                        contract.SignedFilePath = signedPath;
-                        contract.SignedFileName = Path.GetFileName(signedPath);
-                        using var shaE = System.Security.Cryptography.SHA256.Create();
-                        contract.Sha256Signed = BitConverter.ToString(shaE.ComputeHash(await System.IO.File.ReadAllBytesAsync(signedPath))).Replace("-", "").ToLowerInvariant();
-                    }
-                    // Embed visible signature panel into PDF
-                    // Ưu tiên dùng SignedFilePath (bên kia đã ký trước) để cả 2 chữ ký cùng 1 file
-                    else
-                    {
-                    var sourcePdf = (!string.IsNullOrEmpty(contract.SignedFilePath) &&
-                                     System.IO.File.Exists(contract.SignedFilePath))
-                        ? contract.SignedFilePath    // Bên thứ 2 ký: chồng lên file đã có chữ ký bên 1
-                        : contract.OriginalFilePath; // Bên đầu tiên ký: dùng file gốc
-
-                    if (!string.IsNullOrEmpty(sourcePdf) && System.IO.File.Exists(sourcePdf))
-                    {
-                        try
-                        {
-                            signedPath = await _pdfSigner.EmbedVisibleSignatureAsync(
-                                sourcePdfPath:    sourcePdf,
-                                signatureBytes:   sigBytes,
-                                certificateBytes: certBytes ?? [],
-                                certSubject:      dto.CertSubject ?? "",
-                                certIssuer:       dto.CertIssuer  ?? "",
-                                certSerial:       dto.CertSerial  ?? "",
-                                role:             role,
-                                projectId:        contract.ProjectId);
-
-                            contract.SignedFilePath = signedPath;
-                            contract.SignedFileName = Path.GetFileName(signedPath);
-
-                            using var sha = System.Security.Cryptography.SHA256.Create();
-                            var signedBytes2 = await System.IO.File.ReadAllBytesAsync(signedPath);
-                            contract.Sha256Signed = BitConverter.ToString(sha.ComputeHash(signedBytes2)).Replace("-", "").ToLowerInvariant();
-
-                            _logger.LogInformation("Visible signature embedded: {Path}", signedPath);
-                        }
-                        catch (Exception pdfEx)
-                        {
-                            _logger.LogError(pdfEx, "PDF signature embedding failed — signature still recorded");
-                        }
-                    }
-                    }
-                }
-                // Legacy flow: pre-signed PDF
-                else if (!string.IsNullOrEmpty(dto.SignedPdfBase64))
-                {
-                    var signedBytes = Convert.FromBase64String(dto.SignedPdfBase64);
-                    var signedName = $"signed_usb_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
-                    signedPath = Path.Combine(sigDir, signedName);
-                    await System.IO.File.WriteAllBytesAsync(signedPath, signedBytes);
-
-                    using var sha = System.Security.Cryptography.SHA256.Create();
-                    sha256Signed = BitConverter.ToString(sha.ComputeHash(signedBytes)).Replace("-", "").ToLowerInvariant();
-
-                    contract.SignedFilePath = signedPath;
-                    contract.SignedFileName = signedName;
-                    contract.Sha256Signed = sha256Signed;
-                }
-
                 // Record signature artifact
                 var sig = new TechExchangeApp.Entities.ContractSignature
                 {
@@ -743,11 +714,12 @@ namespace TechExchangeApp.Controllers
                     Role               = role,
                     SignatureType      = sigType,
                     Provider           = "USBToken",
-                    CertificateSerial  = dto.CertSerial?[..Math.Min(200, dto.CertSerial?.Length ?? 0)],
-                    CertificateSubject = dto.CertSubject?[..Math.Min(500, dto.CertSubject?.Length ?? 0)],
-                    CertificateIssuer  = dto.CertIssuer?[..Math.Min(500, dto.CertIssuer?.Length ?? 0)],
-                    // SignedHash stores first 128 chars of hex (full sig stored in .sig file)
-                    SignedHash         = (signatureHex ?? dto.SignedHash ?? sha256Signed)?[..Math.Min(128, (signatureHex ?? dto.SignedHash ?? sha256Signed)?.Length ?? 0)],
+                    // Thông tin chứng thư lấy từ chính chứng thư, không lấy theo trình duyệt gửi lên
+                    CertificateSerial  = Cut(cert.SerialNumber, 200),
+                    CertificateSubject = Cut(cert.Subject, 500),
+                    CertificateIssuer  = Cut(cert.Issuer, 500),
+                    // 128 ký tự đầu của chữ ký (chữ ký đầy đủ ở file .sig)
+                    SignedHash         = Cut(Convert.ToHexString(sigBytes).ToLowerInvariant(), 128),
                     SignedAt           = DateTime.UtcNow,
                     VerificationStatus = 1,
                     IPAddress          = ip?[..Math.Min(100, ip?.Length ?? 0)],
@@ -756,7 +728,6 @@ namespace TechExchangeApp.Controllers
                 _context.ContractSignatures.Add(sig);
 
                 // Update contract status (bỏ qua khi TestMode)
-                var signingTestMode = await IsSigningTestModeAsync();
                 if (!signingTestMode)
                 {
                     if (contract.StatusId == (int)TechExchangeApp.Enums.ContractStatus.ReadyToSign)
@@ -775,7 +746,7 @@ namespace TechExchangeApp.Controllers
                     await _signing.TryCompleteStep7Async(contract.ProjectId, dto.ContractId);
 
                 await _audit.AppendAsync("ContractSignature", sig.Id.ToString(),
-                    "USBTokenSigned", new { userId, role, certSerial = dto.CertSerial, ip }, userId, ip);
+                    "USBTokenSigned", new { userId, role, certSerial = cert.SerialNumber, ip }, userId, ip);
 
                 var roleName = role == 1 ? "Bên B (Người mua)" : "Bên A (Người bán)";
                 _logger.LogInformation("USB Token signed by {Role} (userId={UserId}) for contract {ContractId}",

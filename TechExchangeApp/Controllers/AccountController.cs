@@ -355,10 +355,9 @@ namespace TechExchangeApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Profile(ProfileVm model, IFormFile? avatar)
         {
-            if (!ModelState.IsValid)
-                return View(model);
-
             var userId = int.Parse(_userManager.GetUserId(User)!);
+            if (!ModelState.IsValid)
+                return await ProfileErrorAsync(userId, model);
 
             try
             {
@@ -382,10 +381,26 @@ namespace TechExchangeApp.Controllers
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError("", I18n.T(HttpContext, ex.Message));
+                if (ex is not InvalidOperationException)
+                    HttpContext.RequestServices.GetRequiredService<ILogger<AccountController>>()
+                        .LogError(ex, "Lưu hồ sơ tài khoản thất bại, user {UserId}", userId);
+                // InvalidOperationException mang mã thông báo cho người dùng; lỗi khác không hiện chi tiết kỹ thuật
+                ModelState.AddModelError("", I18n.T(HttpContext, ex is InvalidOperationException ? ex.Message : "profile.err.updateFailed"));
             }
 
-            return View(model);
+            return await ProfileErrorAsync(userId, model);
+        }
+
+        // Hiện lại trang hồ sơ khi chưa lưu được: giữ giá trị vừa nhập, nạp lại phần không nằm trong form
+        private async Task<IActionResult> ProfileErrorAsync(int userId, ProfileVm model)
+        {
+            var saved = await _accountService.GetProfileAsync(userId);
+            if (saved == null) return NotFound();
+            saved.FullName      = model.FullName;
+            saved.Email         = model.Email;
+            saved.AccountTypeId = model.AccountTypeId;
+            saved.SoDinhDanh    = model.SoDinhDanh;
+            return View(nameof(Profile), saved);
         }
 
         // GET: /Account/ChangePassword

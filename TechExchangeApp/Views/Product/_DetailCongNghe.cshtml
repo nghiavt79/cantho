@@ -25,7 +25,7 @@
     var updatedText = (p.Modified ?? p.PublishedDate ?? p.Created)?.ToString("dd/MM/yyyy") ?? I18n.T(Context, "common.updating");
     var categoryText = string.IsNullOrWhiteSpace(Model.CategoryTitle) ? I18n.T(Context, "common.updating") : Model.CategoryTitle;
     var supplierText = string.IsNullOrWhiteSpace(Model.SupplierName) ? I18n.T(Context, "common.updating") : Model.SupplierName;
-    var originText = string.IsNullOrWhiteSpace(p.XuatXu) ? I18n.T(Context, "common.updating") : p.XuatXu;
+    var originText = string.IsNullOrWhiteSpace(Model.OriginName) ? I18n.T(Context, "common.updating") : Model.OriginName;
     var techCode = string.IsNullOrWhiteSpace(p.Code) ? p.ID.ToString("D5") : p.Code;
 
     var catIds = new List<int>();

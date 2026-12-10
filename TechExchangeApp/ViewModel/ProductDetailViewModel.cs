@@ -7,6 +7,9 @@ namespace TechExchangeApp.ViewModel
         public SanPhamCNTB Product { get; set; }
 
         public string CategoryTitle { get; set; }
+
+        /// <summary>Xuất xứ hiển thị: ô nhập tay, trống thì lấy tên theo XuatXuId.</summary>
+        public string? OriginName { get; set; }
         
         // Ensure these properties are explicitly public and available
         public string SupplierName { get; set; }

@@ -248,7 +248,7 @@ namespace TechExchangeApp.Controllers
                 ViewBag.TechTransfer = techReq2;
 
                 // Nội dung NDA + tên người bán (Bên B) theo sản phẩm CNTB
-                await LoadNdaProductInfo(techReq2);
+                await LoadNdaInfo(id.Value);
 
                 // Load NDA creator info
                 var nda2 = await _context.NDAAgreements.AsNoTracking()
@@ -438,6 +438,8 @@ namespace TechExchangeApp.Controllers
                 ViewBag.ProjectName = projectForCheck?.ProjectName;
             }
 
+            await LoadNdaInfo(projectId);
+            (ViewBag.BenA, ViewBag.BenB) = await GetNdaPartiesAsync(projectId, userId);
             return View();
         }
 
@@ -478,25 +480,13 @@ namespace TechExchangeApp.Controllers
                     return RedirectToAction("InvitedProjects", "Seller");
                 }
 
-                // Create NDA document via E-Sign gateway
-                var document = await _eSignGateway.CreateDocumentAsync(
-                    projectId, 
-                    1, // DocType: 1 = NDA
-                    $"NDA - Project {projectId} - Seller {userId}",
-                    userId
-                );
-
-                // Sign the document
-                await _eSignGateway.SignDocumentAsync(
-                    document.Id,
-                    userId,
-                    "Seller",
-                    HttpContext.Connection.RemoteIpAddress?.ToString(),
-                    HttpContext.Request.Headers["User-Agent"].ToString()
-                );
+                // Ký đúng nội dung NDA bên mua đã đồng ý, lưu lại bản đã ký
+                var nda = await Services.NdaContent.GetAsync(_context, _env.WebRootPath, projectId);
+                var (benA, benB) = await GetNdaPartiesAsync(projectId, userId);
+                await Services.NdaContent.SignAsync(_eSignGateway, projectId, userId, "Seller", benA, benB, nda.Html, HttpContext);
 
                 // Log the action
-                await LogProjectAccessAsync(projectId, userId, "SignNda", $"DocumentId: {document.Id}");
+                await LogProjectAccessAsync(projectId, userId, "SignNda");
 
                 TempData["SuccessMessage"] = I18n.T(HttpContext, "proj.msg.ndaSignSuccess");
                 return RedirectToAction("InvitedProjects", "Seller");
@@ -529,60 +519,25 @@ namespace TechExchangeApp.Controllers
         private Task<Dictionary<string, int>> GetProjectStepStatuses(int projectId)
             => Services.ProjectStepStatusReader.GetStatusesAsync(_context, projectId);
 
-        // Helper: Nạp dữ liệu NDA của bước 2 theo sản phẩm CNTB nguồn.
-        // Đặt ViewBag.NdaContent (nội dung riêng của sản phẩm, nếu có) và ViewBag.NdaBenB (tên người bán).
-        private async Task LoadNdaProductInfo(TechExchangeApp.Entities.TechTransferRequest? techReq)
+        // Helper: Nạp nội dung NDA và tên Bên B (người bán), dùng chung cho bên mua và nhà cung ứng.
+        private async Task LoadNdaInfo(int projectId)
         {
-            const string sanFallback = "Trung tâm Thông tin, Thống kê và Ứng dụng tiến bộ khoa học công nghệ";
-            string? productNda = null;
-            string benB = sanFallback;
-
-            if (techReq?.FromId != null && (techReq.TypeData ?? 1) == 1)
-            {
-                var product = await _context.SanPhamCNTBs.AsNoTracking()
-                    .Where(p => p.ID == techReq.FromId.Value)
-                    .Select(p => new { p.NDAContent, p.NCUId, p.OwnerType, p.HoTen })
-                    .FirstOrDefaultAsync();
-
-                if (product != null)
-                {
-                    if (!string.IsNullOrWhiteSpace(product.NDAContent))
-                        productNda = product.NDAContent;
-
-                    // Tên người bán (Bên B): đơn vị (NhaCungUng) hoặc cá nhân (HoTen)
-                    string? seller = null;
-                    if (product.OwnerType == 1 && product.NCUId != null)
-                    {
-                        seller = await _context.NhaCungUngs.AsNoTracking()
-                            .Where(n => n.CungUngId == product.NCUId.Value)
-                            .Select(n => n.FullName)
-                            .FirstOrDefaultAsync();
-                    }
-                    if (string.IsNullOrWhiteSpace(seller)) seller = product.HoTen;
-                    if (!string.IsNullOrWhiteSpace(seller)) benB = seller!;
-                }
-            }
-
-            // Nội dung riêng của sản phẩm; nếu trống thì dùng mẫu chuẩn của Sàn
-            // (file wwwroot/templates/nda-standard.html).
-            ViewBag.IsProductNda = !string.IsNullOrWhiteSpace(productNda);
-            ViewBag.NdaContent = !string.IsNullOrWhiteSpace(productNda)
-                ? productNda
-                : await ReadNdaStandardTemplateAsync();
-            ViewBag.NdaBenB = benB;
+            var nda = await Services.NdaContent.GetAsync(_context, _env.WebRootPath, projectId);
+            ViewBag.IsProductNda = nda.IsProductNda;
+            ViewBag.NdaContent = nda.Html;
+            ViewBag.NdaBenB = nda.SellerName;
         }
 
-        // Đọc mẫu NDA chuẩn của Sàn từ file tĩnh wwwroot/templates/nda-standard.html.
-        private async Task<string> ReadNdaStandardTemplateAsync()
+        // Tên hai bên trên bản NDA của nhà cung ứng: bên mua theo hồ sơ, bên bán là đơn vị đang ký.
+        private async Task<(string benA, string benB)> GetNdaPartiesAsync(int projectId, int sellerId)
         {
-            try
-            {
-                var path = System.IO.Path.Combine(_env.WebRootPath, "templates", "nda-standard.html");
-                if (System.IO.File.Exists(path))
-                    return await System.IO.File.ReadAllTextAsync(path);
-            }
-            catch { /* dùng chuỗi rỗng nếu không đọc được file */ }
-            return string.Empty;
+            var tech = await _context.TechTransferRequests.AsNoTracking()
+                .Where(t => t.ProjectId == projectId).Select(t => new { t.DonVi, t.HoTen }).FirstOrDefaultAsync();
+            var benA = string.IsNullOrWhiteSpace(tech?.DonVi) ? tech?.HoTen : tech.DonVi;
+            var benB = await _context.NhaCungUngs.AsNoTracking()
+                .Where(n => n.UserId == sellerId).OrderBy(n => n.CungUngId).Select(n => n.FullName).FirstOrDefaultAsync()
+                ?? await _context.Users.AsNoTracking().Where(u => u.Id == sellerId).Select(u => u.FullName ?? u.UserName).FirstOrDefaultAsync();
+            return (benA ?? "", benB ?? "");
         }
 
         // Helper: Bước 2 (NDA) có áp dụng cho hồ sơ không, suy từ cấu hình bảo mật ban đầu của sản phẩm CNTB nguồn.
@@ -602,7 +557,7 @@ namespace TechExchangeApp.Controllers
                 new() { StepNumber = 3, StepName = StepName(3), StatusId = statuses["RFQ"], ControllerName = "RFQ", ActionName = "Create", IsAccessible = statuses["NDA"] > 0 },
                 new() { StepNumber = 4, StepName = StepName(4), StatusId = statuses["Proposal"], ControllerName = "Proposal", ActionName = "Index", IsAccessible = statuses["RFQ"] > 0 },
                 new() { StepNumber = 5, StepName = StepName(5), StatusId = statuses["Negotiation"], ControllerName = "Negotiation", ActionName = "Create", IsAccessible = statuses["Proposal"] > 0 },
-                new() { StepNumber = 6, StepName = StepName(6), StatusId = statuses["LegalReview"], ControllerName = "LegalReview", ActionName = "Create", IsAccessible = statuses["Negotiation"] > 0 },
+                new() { StepNumber = 6, StepName = StepName(6), StatusId = statuses["LegalReview"], ControllerName = "LegalReview", ActionName = "Create", IsAccessible = statuses["NegotiationStarted"] > 0 },
                 new() { StepNumber = 7, StepName = StepName(7), StatusId = statuses["Signing"], ControllerName = "Signing", ActionName = "Index", IsAccessible = statuses["LegalReview"] > 0 },
                 new() { StepNumber = 8, StepName = StepName(8), StatusId = statuses["AdvancePayment"], ControllerName = "AdvancePayment", ActionName = "Create", IsAccessible = statuses["Signing"] >= 5 },
                 new() { StepNumber = 9, StepName = StepName(9), StatusId = statuses["PilotTest"], ControllerName = "PilotTest", ActionName = "Create", IsAccessible = statuses["AdvancePayment"] > 0 },
@@ -720,7 +675,7 @@ namespace TechExchangeApp.Controllers
                 ViewBag.TechTransfer = techReq;
 
                 // Nội dung NDA + tên người bán (Bên B) theo sản phẩm CNTB
-                await LoadNdaProductInfo(techReq);
+                await LoadNdaInfo(projectId);
 
                 // Load NDA creator info
                 var ndaData = model.StepData as TechExchangeApp.Entities.NDAAgreement;

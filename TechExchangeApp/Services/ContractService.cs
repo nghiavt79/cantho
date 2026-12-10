@@ -163,6 +163,8 @@ namespace TechExchangeApp.Services
             if (!allApproved)
                 return (false, "Chưa đủ 3 bên phê duyệt (Buyer + Seller + Tư vấn).");
 
+            contract.HtmlContent = RemoveDraftMark(contract.HtmlContent); // hợp đồng đã chốt, không còn là bản nháp
+
             // ECONTRACT_ENABLED = 0: giữ luồng ký cũ (LocalSigner/OTP); = 1: khóa PDF và chuyển sang eContract
             var (prepared, prepareMessage) = await _eContract.PrepareOnReadyToSignAsync(contract);
             if (!prepared) return (false, prepareMessage);
@@ -184,6 +186,14 @@ namespace TechExchangeApp.Services
                 return (true, "✅ Hợp đồng đã được chốt. Đã mở bước Ký hợp đồng: hợp đồng sẽ ký trên eContract MobiFone.");
             return (true, "✅ Hợp đồng đã được chốt ReadyToSign. Đã mở bước Ký hợp đồng.");
         }
+
+        /// <summary>Bỏ dòng "Bản nháp tự động…" ở cuối nội dung hợp đồng.</summary>
+        public static string? RemoveDraftMark(string? html) => string.IsNullOrEmpty(html) ? html
+            : System.Text.RegularExpressions.Regex.Replace(html, @"<div class=""watermark"">[\s\S]*?</div>", "");
+
+        /// <summary>Nội dung hợp đồng để hiển thị: đã chốt thì không còn dòng bản nháp.</summary>
+        public static string? DisplayHtml(ProjectContract contract)
+            => contract.StatusId >= (int)ContractStatus.ReadyToSign ? RemoveDraftMark(contract.HtmlContent) : contract.HtmlContent;
 
         // ─── Secure file download ─────────────────────────────────────────────
         public async Task<(string? FilePath, string? FileName)> GetDownloadOriginalAsync(int contractId, int userId)

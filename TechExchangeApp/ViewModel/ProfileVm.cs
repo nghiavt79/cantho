@@ -12,6 +12,7 @@ namespace TechExchangeApp.ViewModel
 
         [Required(ErrorMessage = "Email là bắt buộc")]
         [EmailAddress(ErrorMessage = "Email không hợp lệ")]
+        [StringLength(50, ErrorMessage = "Email không được quá 50 ký tự")]
         public string Email { get; set; } = null!;
 
         [Phone(ErrorMessage = "Số điện thoại không hợp lệ")]

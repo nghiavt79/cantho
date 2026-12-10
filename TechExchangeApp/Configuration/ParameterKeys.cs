@@ -41,6 +41,7 @@ namespace TechExchangeApp.Configuration
         // ── CHẾ ĐỘ THỬ KHI KÝ (chỉ bật trên máy thử) ─────────────────────────
         public const string EsignTestMode   = "ESIGN_TEST_MODE";   // true = nhập 6 số bất kỳ đều qua bước OTP; mặc định false
         public const string SigningTestMode = "SIGNING_TEST_MODE"; // true = ký hợp đồng không kiểm tra, không đổi trạng thái hồ sơ; mặc định false
+        public const string SigningRequireTrustedCa = "SIGNING_REQUIRE_TRUSTED_CA"; // true = chỉ nhận chứng thư số có CA được máy chủ tin cậy; mặc định false
 
         // ── NOTIFICATION ─────────────────────────────────────────────────────
         public const string NotificationBatchSize       = "NOTIFICATION_BATCH_SIZE";

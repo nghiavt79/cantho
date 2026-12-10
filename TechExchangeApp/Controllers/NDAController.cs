@@ -14,9 +14,14 @@ namespace TechExchangeApp.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly Services.IWorkflowService _workflowService;
         private readonly Services.INotificationQueueService _notifQueue;
+        private readonly Interfaces.IESignGateway _eSignGateway;
+        private readonly IWebHostEnvironment _env;
 
-        public NDAController(AppDbContext context, UserManager<ApplicationUser> userManager, Services.IWorkflowService workflowService, Services.INotificationQueueService notifQueue)
+        public NDAController(AppDbContext context, UserManager<ApplicationUser> userManager, Services.IWorkflowService workflowService, Services.INotificationQueueService notifQueue,
+            Interfaces.IESignGateway eSignGateway, IWebHostEnvironment env)
         {
+            _eSignGateway = eSignGateway;
+            _env = env;
             _context = context;
             _userManager = userManager;
             _workflowService = workflowService;
@@ -56,7 +61,7 @@ namespace TechExchangeApp.Controllers
             {
                 ProjectId = projectId,
                 BenA = user?.FullName ?? "",
-                BenB = "Trung tâm Thông tin, Thống kê và Ứng dụng tiến bộ khoa học công nghệ",
+                BenB = (await Services.NdaContent.GetAsync(_context, _env.WebRootPath, projectId.Value)).SellerName,
                 LoaiNDA = "Mẫu chuẩn của Sàn",
                 ThoiHanBaoMat = "3 năm"
             };
@@ -123,9 +128,12 @@ namespace TechExchangeApp.Controllers
                 if (existing != null && existing.DaDongY)
                     return Json(new { success = true, message = "Đã đồng ý trước đó." });
 
+                var nda = await Services.NdaContent.GetAsync(_context, _env.WebRootPath, request.ProjectId);
+
                 if (existing != null)
                 {
                     // Update existing
+                    existing.BenB = nda.SellerName;
                     existing.DaDongY = true;
                     existing.NgaySua = DateTime.Now;
                     existing.StatusId = 1;
@@ -137,7 +145,7 @@ namespace TechExchangeApp.Controllers
                     {
                         ProjectId = request.ProjectId,
                         BenA = request.BenA ?? "",
-                        BenB = request.BenB ?? "Trung tâm Thông tin, Thống kê và Ứng dụng tiến bộ khoa học công nghệ",
+                        BenB = nda.SellerName,
                         LoaiNDA = "Mẫu chuẩn của Sàn",
                         ThoiHanBaoMat = "12 tháng",
                         DaDongY = true,
@@ -149,6 +157,10 @@ namespace TechExchangeApp.Controllers
                 }
 
                 await _context.SaveChangesAsync();
+
+                // Lưu lại đúng nội dung bên mua đã đồng ý
+                await Services.NdaContent.SignAsync(_eSignGateway, request.ProjectId, userId, "Buyer",
+                    existing.BenA, existing.BenB, nda.Html, HttpContext);
 
                 // Complete Step 2
                 await _workflowService.CompleteStep(request.ProjectId, 2);

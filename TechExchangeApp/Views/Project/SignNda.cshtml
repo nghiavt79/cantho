@@ -23,35 +23,11 @@
                     </div>
 
                     <div class="nda-content p-4 border rounded bg-light mb-4" style="max-height: 400px; overflow-y: auto;">
-                        @* Toàn văn NDA. Bản tiếng Anh CẦN RÀ SOÁT PHÁP LÝ trước khi dùng thật. *@
                         <h5 class="text-center mb-4">@Html.Text("proj.nda.docTitle")</h5>
-
-                        <p><strong>@Html.Text("proj.nda.s1Title")</strong></p>
-                        <p>@Html.Text("proj.nda.s1Body")</p>
-
-                        <p><strong>@Html.Text("proj.nda.s2Title")</strong></p>
-                        <p>@Html.Text("proj.nda.s2Body")</p>
-                        <ul>
-                            <li>@Html.Text("proj.nda.s2i1")</li>
-                            <li>@Html.Text("proj.nda.s2i2")</li>
-                            <li>@Html.Text("proj.nda.s2i3")</li>
-                            <li>@Html.Text("proj.nda.s2i4")</li>
-                        </ul>
-
-                        <p><strong>@Html.Text("proj.nda.s3Title")</strong></p>
-                        <p>@Html.Text("proj.nda.s3Body")</p>
-                        <ul>
-                            <li>@Html.Text("proj.nda.s3i1")</li>
-                            <li>@Html.Text("proj.nda.s3i2")</li>
-                            <li>@Html.Text("proj.nda.s3i3")</li>
-                            <li>@Html.Text("proj.nda.s3i4")</li>
-                        </ul>
-
-                        <p><strong>@Html.Text("proj.nda.s4Title")</strong></p>
-                        <p>@Html.Text("proj.nda.s4Body")</p>
-
-                        <p><strong>@Html.Text("proj.nda.s5Title")</strong></p>
-                        <p>@Html.Text("proj.nda.s5Body")</p>
+                        <p class="mb-1"><strong>@(isEn ? "Party A (Buyer):" : "Bên A (Bên Mua):")</strong> @ViewBag.BenA</p>
+                        <p><strong>@(isEn ? "Party B (Seller):" : "Bên B (Bên Bán):")</strong> @ViewBag.BenB</p>
+                        @* Cùng nội dung NDA bên mua đã đồng ý ở bước Thỏa thuận bảo mật *@
+                        @Html.SafeHtml(ViewBag.NdaContent as string)
                     </div>
 
                     <form asp-action="SignNda" method="post">

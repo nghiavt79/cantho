@@ -272,6 +272,10 @@ namespace TechExchangeApp.Controllers
                 RatingCount = GetRatingCount(id)
             };
 
+            model.OriginName = product.XuatXu;
+            if (string.IsNullOrWhiteSpace(model.OriginName) && product.XuatXuId.HasValue)
+                model.OriginName = await _context.XuatXus.Where(x => x.Id == product.XuatXuId.Value).Select(x => x.Title).FirstOrDefaultAsync();
+
             MapSupplier(model, product);
             MapVideo(model, product);
 

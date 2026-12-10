@@ -243,17 +243,10 @@ namespace TechExchangeApp.Services
             // Hồ sơ không áp dụng NDA thì coi như đã qua bước này
             if (!await ProjectRequiresNda(projectId)) return true;
 
-            var ndaDoc = await GetProjectNdaAsync(projectId);
-            if (ndaDoc == null || ndaDoc.Status != 2) // 2 = Signed
-                return false;
-
-            // Check if the specific user has signed
-            var userSignature = await _context.ESignSignatures
-                .FirstOrDefaultAsync(s => s.DocumentId == ndaDoc.Id
-                    && s.SignerUserId == userId
-                    && s.Status == 1); // 1 = Signed
-
-            return userSignature != null;
+            // Mỗi bên ký một bản ghi NDA riêng nên xét mọi bản của hồ sơ, không chỉ bản mới nhất
+            return await _context.ESignSignatures.AnyAsync(s => s.SignerUserId == userId && s.Status == 1 // 1 = Signed
+                && _context.ESignDocuments.Any(d => d.Id == s.DocumentId
+                    && d.ProjectId == projectId && d.DocType == 1 && d.Status == 2)); // 2 = Signed
         }
 
         // Helper methods

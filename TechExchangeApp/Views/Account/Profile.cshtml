@@ -98,7 +98,13 @@
                         <form asp-action="Profile" method="post" enctype="multipart/form-data">
                             @Html.AntiForgeryToken()
                             <div class="card-body">
-                                <div asp-validation-summary="ModelOnly" class="alert alert-danger d-none"></div>
+                                @if (!ViewData.ModelState.IsValid)
+                                {
+                                    <div class="alert alert-danger" role="alert">
+                                        <strong>@Html.Text("profile.err.updateFailed")</strong>
+                                        <div asp-validation-summary="All"></div>
+                                    </div>
+                                }
 
                                 <!-- Avatar -->
                                 <div class="text-center mb-4">

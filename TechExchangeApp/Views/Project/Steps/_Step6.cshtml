@@ -220,7 +220,7 @@
                                     </div>
                                 </div>
                                 <iframe id="cmContractIframe"
-                                        srcdoc="@ct.HtmlContent"
+                                        srcdoc="@TechExchangeApp.Services.ContractService.DisplayHtml(ct)"
                                         style="width:100%;min-height:600px;border:none;"
                                         title="Xem hợp đồng"
                                         onload="cm_resizeIframe(this)">
@@ -464,7 +464,7 @@
             <button class="btn btn-outline-secondary step-nav-btn" data-step="@(Model.StepNumber - 1)">
                 <i class="fas fa-arrow-left"></i> Quay lại
             </button>
-            @if (Model.StepNumber < 11 && Model.Steps.Count > Model.StepNumber && Model.Steps[Model.StepNumber].IsAccessible)
+            @if (Model.StepNumber < 11 && Model.Steps.Count > Model.StepNumber && Model.Steps[Model.StepNumber].IsAccessible && Model.Steps[Model.StepNumber].IsVisible)
             {
                 <button class="btn btn-primary step-nav-btn" data-step="@(Model.StepNumber + 1)">
                     Ký hợp đồng <i class="fas fa-arrow-right"></i>

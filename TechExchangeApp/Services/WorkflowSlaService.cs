@@ -121,10 +121,11 @@ namespace TechExchangeApp.Services
             var nda = (await _db.NDAAgreements.AsNoTracking().Where(x => ndaIds.Contains(x.ProjectId))
                     .Select(x => new { x.ProjectId, x.Id, x.DaDongY }).ToListAsync())
                 .Where(x => x.ProjectId.HasValue).GroupBy(x => x.ProjectId!.Value)
-                .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Id).First().DaDongY ? 2 : 1);
+                .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Id).First().DaDongY ? 2 : 0);
 
             var rfq = await Status(_db.RFQRequests.AsNoTracking().Where(x => ndaIds.Contains(x.ProjectId)).Select(x => new StatusRow { ProjectId = x.ProjectId, Id = x.Id, StatusId = x.StatusId }));
-            var proposal = await Status(_db.ProposalSubmissions.AsNoTracking().Where(x => ndaIds.Contains(x.ProjectId)).Select(x => new StatusRow { ProjectId = x.ProjectId, Id = x.Id, StatusId = x.StatusId }));
+            var sellerSelected = (await _db.Projects.AsNoTracking().Where(x => ids.Contains(x.Id) && x.SelectedSellerId != null)
+                .Select(x => x.Id).ToListAsync()).ToHashSet();
             var negotiation = await Status(_db.NegotiationForms.AsNoTracking().Where(x => ndaIds.Contains(x.ProjectId)).Select(x => new StatusRow { ProjectId = x.ProjectId, Id = x.Id, StatusId = x.StatusId }));
             var legal = await Status(_db.LegalReviewForms.AsNoTracking().Where(x => ndaIds.Contains(x.ProjectId)).Select(x => new StatusRow { ProjectId = x.ProjectId, Id = x.Id, StatusId = x.StatusId }));
             var payment = await Status(_db.AdvancePaymentConfirmations.AsNoTracking().Where(x => ndaIds.Contains(x.ProjectId)).Select(x => new StatusRow { ProjectId = x.ProjectId, Id = x.Id, StatusId = x.StatusId }));
@@ -154,14 +155,15 @@ namespace TechExchangeApp.Services
                 var requiresNda = t?.FromId != null && (t.TypeData ?? 1) == 1 && ndaProducts.Contains(t.FromId.Value);
                 int G(Dictionary<int, int> d) => d.TryGetValue(id, out var v) ? v : 0;
                 var contractStatus = contract.TryGetValue(id, out var cs) ? cs : (int?)null;
+                var done = ProjectStepStatusReader.Evaluate(sellerSelected.Contains(id), G(negotiation), contractStatus, G(legal));
 
                 var statuses = new[]
                 {
                     t?.StatusId ?? 0,                       // 1 Yêu cầu chuyển giao
                     requiresNda ? G(nda) : 2,               // 2 NDA (không áp dụng = đã xử lý)
-                    G(rfq), G(proposal), G(negotiation),    // 3, 4, 5
-                    contractStatus ?? G(legal),             // 6 Kiểm tra pháp lý
-                    contractStatus ?? 0,                    // 7 Ký hợp đồng
+                    G(rfq), done.Proposal, done.Negotiation, // 3, 4, 5
+                    done.LegalReview,                       // 6 Kiểm tra pháp lý
+                    done.Signing,                           // 7 Ký hợp đồng
                     G(payment), G(pilot), G(handover), G(training), G(techDoc), G(acceptance), G(liquidation) // 8–14
                 };
 

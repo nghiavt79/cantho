@@ -87,7 +87,7 @@ namespace TechExchangeApp.Services
                     currentStepStatus = currentDisplayStep?.StatusId ?? 0;
                 }
                 currentStep = Math.Clamp(currentStep, 1, totalDisplaySteps);
-                if (currentStep >= totalDisplaySteps && currentStepStatus > 0)
+                if (currentStep >= totalDisplaySteps && currentStepStatus == 2)
                 {
                     completedSteps = totalDisplaySteps;
                 }

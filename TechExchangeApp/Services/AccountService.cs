@@ -74,9 +74,19 @@ namespace TechExchangeApp.Services
             var user = await _context.Users.FindAsync(userId);
             if (user == null) return false;
 
+            var email = model.Email.Trim();
+            if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+            {
+                if (await _context.Users.AnyAsync(u => u.Id != userId && u.Email == email))
+                    throw new InvalidOperationException("auth.err.emailExists");
+                // Email mới phải xác thực lại
+                user.EmailVerified     = false;
+                user.VerificationLevel = user.PhoneVerified ? 1 : 0;
+            }
+
             user.FullName        = model.FullName;
-            user.Email           = model.Email;
-            user.NormalizedEmail = model.Email.ToUpperInvariant();
+            user.Email           = email;
+            user.NormalizedEmail = email.ToUpperInvariant();
             user.AccountTypeId   = model.AccountTypeId;
             user.SoDinhDanh      = string.IsNullOrWhiteSpace(model.SoDinhDanh) ? null : model.SoDinhDanh.Trim();
 

@@ -1163,53 +1163,6 @@ const PD_MSG = {
             var otpSent = false;
             var currentDocumentId = 0;
 
-            // Create NDA + Upload form (combined)
-            $(document).on('submit', '#createNdaForm', function(e) {
-                e.preventDefault();
-                
-                const formData = new FormData(this);
-                const projectId = $('#projectId').val();
-                formData.append('projectId', projectId);
-
-                // Validate
-                if (!$('#ndaFile')[0].files[0]) {
-                    showToast('warning', 'Vui lòng chọn file PDF');
-                    return;
-                }
-
-                if (!$('#daDongY').is(':checked')) {
-                    showToast('warning', 'Bạn phải đồng ý với điều khoản');
-                    return;
-                }
-
-                $.ajax({
-                    url: '/ESign/UploadNda',
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    success: function(response) {
-                        if (response.success) {
-                            showToast('success', 'Tạo Phiếu NDA và tải lên file thành công!');
-                            currentDocumentId = response.documentId;
-                            // Reload step content
-                            setTimeout(function() {
-                                loadStepContent(2);
-                            }, 1500);
-                        } else {
-                            showToast('danger', 'Lỗi: ' + response.message);
-                        }
-                    },
-                    error: function(xhr) {
-                        var errorMsg = 'Có lỗi xảy ra';
-                        if (xhr.responseJSON && xhr.responseJSON.message) {
-                            errorMsg = xhr.responseJSON.message;
-                        }
-                        showToast('danger', errorMsg);
-                    }
-                });
-            });
-
             // Step 2 NDA signing is now handled by inline script in _Step2.cshtml
         });
     </script>

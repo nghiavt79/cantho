@@ -16,7 +16,7 @@ namespace TechExchangeApp.Controllers
 
         private const int DefaultPageSize  = 16;
         private const int PageWindow       = 5;
-        private const int CateParentId     = 2;   // Categories.ParentId for DichVu filter
+        private const int CateParentId     = 1;   // Categories.ParentId của nhóm Lĩnh vực
 
         public NhaCungUngController(AppDbContext context, IOptions<AppSettings> appSettings)
         {
@@ -52,8 +52,9 @@ namespace TechExchangeApp.Controllers
             if (cateId > 0)
             {
                 var cateStr = ";" + cateId + ";";
+                // LinhVucId lưu cả hai dạng "9;12" và ";9;12;" nên bọc thêm dấu ; trước khi so
                 baseQuery = baseQuery.Where(x =>
-                    x.DichVu != null && x.DichVu.Contains(cateStr));
+                    x.LinhVucId != null && (";" + x.LinhVucId + ";").Contains(cateStr));
             }
 
             var orderedQuery = baseQuery.OrderByDescending(x => x.Created);

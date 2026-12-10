@@ -167,8 +167,7 @@ namespace TechExchangeApp.Controllers
                     _context.ProposalSubmissions.Add(model);
                     await _context.SaveChangesAsync();
 
-                    // Complete Step 4
-                    await _workflowService.CompleteStep(model.ProjectId.Value, 4);
+                    // Bước Nộp hồ sơ chỉ xong khi bên mua chọn nhà cung ứng (SelectionService)
 
                     // Notify buyer: seller submitted a proposal
                     var project = await _context.Projects.FindAsync(model.ProjectId.Value);
