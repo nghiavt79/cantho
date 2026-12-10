@@ -86,7 +86,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
             foreach (var item in items)
-                item.EventName = GetEventName(item.EventID);
+                item.EventName = TechExchangeApp.Services.SystemLog.EventName(item.EventID);
 
             ViewBag.TotalCount = totalCount;
             ViewBag.TotalPages = totalPages;
@@ -110,25 +110,6 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 return PartialView("_ListPartial", items);
 
             return View(items);
-        }
-
-        private static string GetEventName(int? eventId)
-        {
-            return eventId switch
-            {
-                1 => "Thêm",
-                2 => "Sửa",
-                3 => "Xóa",
-                4 => "Đăng nhập",
-                5 => "Đăng xuất",
-                6 => "Tải tệp",
-                7 => "Đăng nhập không thành công",
-                8 => "Từ chối thao tác",
-                9 => "Gửi email",
-                10 => "Gửi email không thành công",
-                11 => "Không gửi email",
-                _ => eventId?.ToString() ?? ""
-            };
         }
     }
 }

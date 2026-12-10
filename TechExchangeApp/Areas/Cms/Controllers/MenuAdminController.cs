@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Services;
 using TechExchangeApp.Services.Navigation;
 
 namespace TechExchangeApp.Areas.Cms.Controllers
@@ -180,6 +181,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             await _context.SaveChangesAsync();
             _headerMenu.Invalidate();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Add, $"Thêm menu: {entity.Title} (ID={entity.MenuId})", "Menu");
             TempData["Success"] = "Thêm menu thành công!";
             return RedirectToAction(nameof(Index), new { lang = vm.LanguageId });
         }
@@ -234,6 +236,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             await _context.SaveChangesAsync();
             _headerMenu.Invalidate();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sửa menu: {entity.Title} (ID={entity.MenuId})", "Menu");
             TempData["Success"] = "Cập nhật menu thành công!";
             // Quay lại list submenu của menu cha (nếu có) để tiếp tục set toggle.
             return RedirectToAction(nameof(Index), new { lang = entity.LanguageId, parentId = entity.ParentId });
@@ -270,6 +273,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             await _context.SaveChangesAsync();
             _headerMenu.Invalidate(); // header đổi -> xoá cache
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"{(value ? "Hiện" : "Ẩn")} menu ở {(field.ToLower() == "header" ? "đầu trang" : "chân trang")}: {entity.Title} (ID={id})", "Menu");
             return Json(new { success = true, field, value });
         }
 
@@ -291,6 +295,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             await _context.SaveChangesAsync();
             _headerMenu.Invalidate();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sắp xếp lại {items.Count} menu", "Menu");
             return Json(new { success = true, message = "Đã cập nhật thứ tự." });
         }
 
@@ -322,6 +327,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             await _context.SaveChangesAsync();
             _headerMenu.Invalidate();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Delete, $"Xóa menu: {entity.Title} (ID={id})", "Menu");
             return Json(new { success = true, message = "Đã xóa menu thành công." });
         }
 

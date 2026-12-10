@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Services;
 
 namespace TechExchangeApp.Areas.Cms.Controllers
 {
@@ -50,7 +51,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
     // ── Controller ──
     [Area("Cms")]
-    [Authorize]
+    [Authorize(Policy = "CmsAccess")]
     public class CategoryAdminController : Controller
     {
         private readonly AppDbContext _context;
@@ -222,6 +223,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.Categories.Add(entity);
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Add, $"Thêm danh mục: {entity.Title} (ID={entity.CatId})", "Category");
             TempData["Success"] = "Đã tạo danh mục thành công.";
             return RedirectToAction(nameof(Index));
         }
@@ -268,6 +270,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sửa danh mục: {entity.Title} (ID={entity.CatId})", "Category");
             TempData["Success"] = "Đã cập nhật danh mục thành công.";
             return RedirectToAction(nameof(Index));
         }
@@ -287,6 +290,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             }
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sắp xếp lại {items.Count} danh mục", "Category");
             return Json(new { success = true, message = "Đã cập nhật thứ tự." });
         }
 
@@ -308,6 +312,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.Categories.Remove(entity);
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Delete, $"Xóa danh mục: {entity.Title} (ID={id})", "Category");
             return Json(new { success = true, message = "Đã xóa danh mục #" + id });
         }
 

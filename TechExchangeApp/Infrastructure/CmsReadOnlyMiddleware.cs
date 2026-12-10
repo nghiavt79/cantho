@@ -1,5 +1,6 @@
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Services;
 using TechExchangeApp.Interfaces;
 
 namespace TechExchangeApp.Infrastructure
@@ -12,7 +13,6 @@ namespace TechExchangeApp.Infrastructure
     public class CmsReadOnlyMiddleware
     {
         public const string UsersParam = "CMS_READONLY_USERS";
-        public const int EventDenied = 8;
 
         // Trang được xem: Tổng quan, Nhật ký, Thống kê, Yêu cầu hỗ trợ, Hướng dẫn
         private static readonly HashSet<string> ViewableControllers = new(StringComparer.OrdinalIgnoreCase)
@@ -53,25 +53,7 @@ namespace TechExchangeApp.Infrastructure
                 return;
             }
 
-            try
-            {
-                var db = ctx.RequestServices.GetRequiredService<AppDbContext>();
-                db.Logs.Add(new Log
-                {
-                    FunctionID = 0,
-                    ActTime = DateTime.Now,
-                    EventID = EventDenied,
-                    Content = $"Từ chối thao tác của tài khoản chỉ xem: {method} {ctx.Request.Path}",
-                    ClientIP = ctx.Connection.RemoteIpAddress?.ToString(),
-                    UserName = userName,
-                    Domain = ctx.Request.Host.Value ?? ""
-                });
-                await db.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Không ghi được nhật ký từ chối thao tác {Method} {Path}", method, ctx.Request.Path);
-            }
+            await SystemLog.WriteAsync(ctx, SystemLog.Denied, $"Từ chối thao tác của tài khoản chỉ xem: {method} {ctx.Request.Path}", userName: userName);
 
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             var isAjax = ctx.Request.Headers["X-Requested-With"] == "XMLHttpRequest";

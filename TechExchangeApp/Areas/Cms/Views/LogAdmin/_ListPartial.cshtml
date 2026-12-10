@@ -21,14 +21,13 @@
                 <th>Nội dung</th>
                 <th style="width:130px">User</th>
                 <th style="width:120px">IP</th>
-                <th style="width:80px">Site</th>
             </tr>
         </thead>
         <tbody>
         @if (!Model.Any())
         {
             <tr>
-                <td colspan="8" class="text-center text-muted py-4">Không có nhật ký phù hợp.</td>
+                <td colspan="7" class="text-center text-muted py-4">Không có nhật ký phù hợp.</td>
             </tr>
         }
         else
@@ -58,7 +57,6 @@
                     <td class="text-break" style="min-width:320px">@item.Content</td>
                     <td>@item.UserName</td>
                     <td class="text-muted">@item.ClientIP</td>
-                    <td>@(item.SiteId?.ToString() ?? "")</td>
                 </tr>
             }
         }

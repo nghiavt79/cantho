@@ -6,6 +6,7 @@ using System.Net;
 using TechExchangeApp.Areas.Cms.Models;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Services;
 using TechExchangeApp.Helpers;
 
 namespace TechExchangeApp.Areas.Cms.Controllers
@@ -266,6 +267,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Add, $"Thêm nhu cầu công nghệ: {entity.Title} (ID={entity.Id})", "ContentsYeuCau");
             TempData["Success"] = "Đã tạo nhu cầu công khai.";
             return RedirectToAction(nameof(Edit), new { id = entity.Id });
         }
@@ -312,6 +314,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sửa nhu cầu công nghệ: {entity.Title} (ID={entity.Id})", "ContentsYeuCau");
             TempData["Success"] = "Đã cập nhật nhu cầu công khai.";
             return RedirectToAction(nameof(Edit), new { id = entity.Id });
         }
@@ -363,10 +366,13 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             entity.Modifier = User.Identity?.Name;
             await _context.SaveChangesAsync();
 
+            var statusTitle = await _context.Statuses.Where(s => s.StatusId == statusId).Select(s => s.Title).FirstOrDefaultAsync();
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update,
+                $"Cấu hình nhanh nhu cầu công nghệ: {entity.Title} (ID={id}), trạng thái: {statusTitle}"
+                + (statusId == 4 ? $". Lý do: {lyDoTraVe!.Trim()}" : ""), "ContentsYeuCau");
+
             if (statusId == 4)
             {
-                await CmsLogHelper.WriteLogAsync(_context, HttpContext, GetSiteId(), "ContentsYeuCauAdmin", null, 2,
-                    $"QuickConfig nhu cầu #{id}: Trả về, Lý do: {lyDoTraVe!.Trim()}");
                 await NotifyDemandReturnedAsync(entity, lyDoTraVe!.Trim());
             }
 

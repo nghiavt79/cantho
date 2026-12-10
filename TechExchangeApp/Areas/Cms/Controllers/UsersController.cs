@@ -353,6 +353,10 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             if (success)
             {
+                // Lấy tên từ CSDL, không dùng tên gửi lên từ form
+                var userName = await _context.Users.Where(u => u.Id == model.UserId).Select(u => u.UserName).FirstOrDefaultAsync();
+                await TechExchangeApp.Services.SystemLog.WriteAsync(HttpContext, TechExchangeApp.Services.SystemLog.Update,
+                    $"Đặt lại mật khẩu cho người dùng: {userName} (ID={model.UserId})", "Users");
                 return Json(new { success = true, message = $"Đã cập nhật mật khẩu cho '{model.UserName}'." });
             }
 

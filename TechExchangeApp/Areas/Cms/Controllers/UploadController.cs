@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 namespace TechExchangeApp.Areas.Cms.Controllers
 {
     [Area("Cms")]
+    // Chỉ cần đăng nhập: trang đăng ký và đăng sản phẩm của nhà cung ứng, tư vấn cũng dùng
     [Authorize]
     public class UploadController : Controller
     {

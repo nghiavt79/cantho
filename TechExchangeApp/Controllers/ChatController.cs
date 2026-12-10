@@ -178,13 +178,8 @@ namespace TechExchangeApp.Controllers
             var root = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "App_Data", "chat"));
             if (!abs.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(abs)) return NotFound();
 
-            _context.Logs.Add(new Log
-            {
-                FunctionID = 0, ActTime = DateTime.Now, EventID = TechExchangeApp.Infrastructure.DownloadAuditMiddleware.EventDownload,
-                Content = $"Tải tệp chat: {msg.AttachmentName} (hội thoại #{msg.ConversationId})",
-                ClientIP = HttpContext.Connection.RemoteIpAddress?.ToString(), UserName = User.Identity?.Name, Domain = Request.Host.Value
-            });
-            await _context.SaveChangesAsync();
+            await Services.SystemLog.WriteAsync(HttpContext, Services.SystemLog.Download,
+                $"Tải tệp chat: {msg.AttachmentName} (hội thoại #{msg.ConversationId})");
 
             Response.Headers["Cache-Control"] = "private, no-store";
             var type = msg.AttachmentType ?? "application/octet-stream";

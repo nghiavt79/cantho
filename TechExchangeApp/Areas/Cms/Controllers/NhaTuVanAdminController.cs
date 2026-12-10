@@ -77,7 +77,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
     // ── Controller ──
     [Area("Cms")]
-    [Authorize]
+    [Authorize(Policy = "CmsAccess")]
     public class NhaTuVanAdminController : Controller
     {
         private readonly AppDbContext _context;

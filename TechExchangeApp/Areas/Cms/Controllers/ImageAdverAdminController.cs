@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Services;
 
 namespace TechExchangeApp.Areas.Cms.Controllers
 {
@@ -42,7 +43,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
     // ── Controller ──
     [Area("Cms")]
-    [Authorize]
+    [Authorize(Policy = "CmsAccess")]
     public class ImageAdverAdminController : Controller
     {
         private readonly AppDbContext _context;
@@ -204,6 +205,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             {
                 _context.ImageAdvers.Add(entity);
                 await _context.SaveChangesAsync();
+                await SystemLog.WriteAsync(HttpContext, SystemLog.Add, $"Thêm quảng cáo: {entity.Title} (ID={entity.ID})", "Advertisement");
                 TempData["Success"] = "Đã tạo quảng cáo thành công.";
                 return RedirectToAction(nameof(Index), new { lang = entity.LanguageID });
             }
@@ -266,6 +268,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             try
             {
                 await _context.SaveChangesAsync();
+                await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sửa quảng cáo: {entity.Title} (ID={entity.ID})", "Advertisement");
                 TempData["Success"] = "Đã cập nhật quảng cáo thành công.";
                 return RedirectToAction(nameof(Index), new { lang = entity.LanguageID });
             }
@@ -292,6 +295,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             }
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sắp xếp lại {items.Count} quảng cáo", "Advertisement");
             return Json(new { success = true, message = "Đã cập nhật thứ tự." });
         }
 
@@ -309,6 +313,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.ImageAdvers.Remove(entity);
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Delete, $"Xóa quảng cáo: {entity.Title} (ID={id})", "Advertisement");
             return Json(new { success = true, message = "Đã xóa quảng cáo #" + id });
         }
 

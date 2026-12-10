@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Services;
 using TechExchangeApp.Helpers;
 
 namespace TechExchangeApp.Controllers
@@ -100,6 +101,8 @@ namespace TechExchangeApp.Controllers
             c.StatusId = submit ? StatusPending : StatusDraft;
             await _context.SaveChangesAsync();
 
+            await SystemLog.WriteAsync(HttpContext, vm.Id > 0 ? SystemLog.Update : SystemLog.Add,
+                $"{(vm.Id > 0 ? "Sửa" : "Thêm")} bài viết của nhà cung ứng: {c.Title} (ID={c.Id}), {(submit ? "gửi duyệt" : "lưu nháp")}", "Posts");
             TempData["Success"] = submit ? "Đã gửi bài, đang chờ Sàn duyệt." : "Đã lưu nháp.";
             return RedirectToAction(nameof(Index));
         }
@@ -112,6 +115,7 @@ namespace TechExchangeApp.Controllers
             if (c == null || !CanEdit(c.StatusId)) return Json(new { success = false });
             _context.Contents.Remove(c);
             await _context.SaveChangesAsync();
+            await SystemLog.WriteAsync(HttpContext, SystemLog.Delete, $"Xóa bài viết của nhà cung ứng: {c.Title} (ID={id})", "Posts");
             return Json(new { success = true });
         }
 

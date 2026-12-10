@@ -417,6 +417,7 @@ namespace TechExchangeApp.Controllers
                     var user = await _userManager.FindByIdAsync(userId.ToString());
                     if (user != null) await _signInManager.RefreshSignInAsync(user);
 
+                    await TechExchangeApp.Services.SystemLog.WriteAsync(HttpContext, TechExchangeApp.Services.SystemLog.Update, "Người dùng tự đổi mật khẩu");
                     TempData["SuccessMessage"] = I18n.T(HttpContext, "changepwd.success");
                     return RedirectToAction(nameof(Profile));
                 }
@@ -511,6 +512,7 @@ namespace TechExchangeApp.Controllers
                 return View(model);
             }
 
+            var resetUserId = await passwordReset.ValidateAsync(model.Token); // lấy trước, đặt lại xong thì token hết dùng được
             var ok = await passwordReset.ResetAsync(model.Token, model.NewPassword);
             if (!ok)
             {
@@ -518,6 +520,9 @@ namespace TechExchangeApp.Controllers
                 return View(model);
             }
 
+            var resetUser = await _userManager.FindByIdAsync(resetUserId.ToString()!);
+            await TechExchangeApp.Services.SystemLog.WriteAsync(HttpContext, TechExchangeApp.Services.SystemLog.Update,
+                "Đặt lại mật khẩu qua email (quên mật khẩu)", userName: resetUser?.UserName);
             ViewBag.Done = true;
             return View(new ResetPasswordVm());
         }

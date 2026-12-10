@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using TechExchangeApp.Data;
 using TechExchangeApp.Entities;
+using TechExchangeApp.Services;
 
 namespace TechExchangeApp.Infrastructure
 {
@@ -12,8 +13,6 @@ namespace TechExchangeApp.Infrastructure
     /// </summary>
     public class DownloadAuditMiddleware
     {
-        public const int EventDownload = 6;
-
         private static readonly string[] AuditedFolders =
         {
             "proposals", "negotiations", "training", "liquidations", "implementation-logs", "contracts",
@@ -62,16 +61,7 @@ namespace TechExchangeApp.Infrastructure
                 var ip = ctx.Connection.RemoteIpAddress?.ToString();
 
                 var db = ctx.RequestServices.GetRequiredService<AppDbContext>();
-                db.Logs.Add(new Log
-                {
-                    FunctionID = 0,
-                    ActTime = DateTime.Now,
-                    EventID = EventDownload,
-                    Content = Trunc("Tải tệp: " + path, 1000),
-                    ClientIP = ip,
-                    UserName = userName,
-                    Domain = ctx.Request.Host.Value
-                });
+                db.Logs.Add(SystemLog.Build(ctx, SystemLog.Download, Trunc("Tải tệp: " + path, 1000), userName));
 
                 var m = ProjectIdInPath.Match(path);
                 if (userId > 0 && m.Success && int.TryParse(m.Groups[1].Value, out var projectId) && db.Projects.Any(p => p.Id == projectId))
