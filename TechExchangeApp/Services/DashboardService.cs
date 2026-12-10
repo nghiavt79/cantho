@@ -13,7 +13,6 @@ namespace TechExchangeApp.Services
     {
         private readonly AppDbContext _context;
         private const int MergedNegotiationStep = 5;
-        private const int LegalReviewStep = 6;
         private readonly TechExchangeApp.Configuration.WorkflowOptions _workflowOptions;
 
         public DashboardService(AppDbContext context,
@@ -84,34 +83,17 @@ namespace TechExchangeApp.Services
             {
                 var member = projectMembers.FirstOrDefault(pm => pm.ProjectId == project.Id);
 
-                // Tính như thanh tiến trình trong trang chi tiết hồ sơ (_ProjectStepsNav):
-                // trạng thái lấy từ dữ liệu từng bước, bỏ ô NDA khi hồ sơ không cần NDA,
-                // bước 5 và 6 gộp một ô, đếm theo số ô đang hiển thị.
-                var statuses = await ProjectStepStatusReader.GetStatusesAsync(_context, project.Id);
-                var requiresNda = await ProjectStepStatusReader.GetRequiresNdaAsync(_context, project.Id);
-                int Status(int stepNumber) => statuses[ProjectStepStatusReader.StepKeys[stepNumber - 1]];
-                bool IsCompleted(int stepNumber) => stepNumber == MergedNegotiationStep && _workflowOptions.IsStepVisible(LegalReviewStep)
-                    ? Status(MergedNegotiationStep) > 0 && Status(LegalReviewStep) > 0
-                    : Status(stepNumber) > 0;
-
-                var visibleSteps = Enumerable.Range(1, ProjectStepStatusReader.StepKeys.Length)
-                    .Where(n => _workflowOptions.IsStepVisible(n) && n != LegalReviewStep && !(n == 2 && !requiresNda))
-                    .ToList();
-                var completedSteps = visibleSteps.Count(IsCompleted);
-                var totalDisplaySteps = visibleSteps.Count;
+                var progress = await ProjectStepStatusReader.GetProgressAsync(_context, _workflowOptions, project.Id);
+                var completedSteps = progress.CompletedCount;
+                var totalDisplaySteps = progress.VisibleSteps.Count;
                 var isComplete = totalDisplaySteps > 0 && completedSteps == totalDisplaySteps;
-                var currentStepNumber = visibleSteps.FirstOrDefault(n => !IsCompleted(n));
-                if (currentStepNumber == 0) currentStepNumber = visibleSteps.LastOrDefault(1);
+                var currentStepNumber = progress.CurrentStep;
 
-                var progressPercent = totalDisplaySteps > 0
-                    ? (int)Math.Round((completedSteps / (double)totalDisplaySteps) * 100)
-                    : 0;
-
-                var stepsSummary = visibleSteps
+                var stepsSummary = progress.VisibleSteps
                     .Select(n => new StepMiniVm
                     {
                         StepNumber = n,
-                        StatusId = IsCompleted(n) ? 2 : (n == currentStepNumber ? 1 : 0)
+                        StatusId = progress.IsCompleted(n) ? 2 : (n == currentStepNumber ? 1 : 0)
                     })
                     .ToList();
 
@@ -134,7 +116,7 @@ namespace TechExchangeApp.Services
                     CurrentStepStatus = isComplete ? "Completed" : "InProgress",
                     CompletedSteps = completedSteps,
                     TotalDisplaySteps = totalDisplaySteps,
-                    ProgressPercent = progressPercent,
+                    ProgressPercent = progress.Percent,
                     StepsSummary = stepsSummary
                 });
             }

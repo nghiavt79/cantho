@@ -8,8 +8,6 @@ namespace TechExchangeApp.Services
     public class ProjectService : IProjectService
     {
         private readonly AppDbContext _context;
-        private const int MergedNegotiationStep = 5;
-        private const int LegalReviewStep = 6;
         private readonly TechExchangeApp.Configuration.WorkflowOptions _workflowOptions;
 
         public ProjectService(AppDbContext context,
@@ -39,60 +37,8 @@ namespace TechExchangeApp.Services
 
             foreach (var p in projects)
             {
-                var allSteps = await _context.ProjectSteps
-                    .Where(ps => ps.ProjectId == p.Id)
-                    .OrderBy(ps => ps.StepNumber)
-                    .Select(ps => new { ps.StepNumber, ps.StatusId })
-                    .ToListAsync();
-
-                // Theo Workflow:VisibleStepCount như trang chi tiết hồ sơ; bước 5–6 gộp một dòng, đánh số theo bước quy trình
-                var displaySteps = allSteps
-                    .Where(s => s.StepNumber != LegalReviewStep && _workflowOptions.IsStepVisible(s.StepNumber))
-                    .Select(s =>
-                    {
-                        var statusId = s.StatusId;
-                        if (s.StepNumber == MergedNegotiationStep)
-                        {
-                            var legalReview = allSteps.FirstOrDefault(x => x.StepNumber == LegalReviewStep);
-                            statusId = s.StatusId == 2 && (legalReview == null || legalReview.StatusId == 2)
-                                ? 2
-                                : (s.StatusId > 0 || legalReview?.StatusId > 0 ? 1 : 0);
-                        }
-
-                        return new
-                        {
-                            InternalStepNumber = s.StepNumber,
-                            DisplayStepNumber = s.StepNumber,
-                            StatusId = statusId
-                        };
-                    })
-                    .ToList();
-
-                int totalDisplaySteps = _workflowOptions.EffectiveVisibleStepCount;
-                int completedSteps = Math.Min(
-                    allSteps.Count(s => _workflowOptions.IsStepVisible(s.StepNumber) && s.StatusId == 2), totalDisplaySteps);
-
-                int currentStep;
-                int currentStepStatus;
-                if (!allSteps.Any())
-                {
-                    currentStep = 1;
-                    currentStepStatus = 0;
-                }
-                else
-                {
-                    var currentDisplayStep = displaySteps.FirstOrDefault(s => s.StatusId != 2)
-                        ?? displaySteps.LastOrDefault();
-                    currentStep = currentDisplayStep?.DisplayStepNumber ?? 1;
-                    currentStepStatus = currentDisplayStep?.StatusId ?? 0;
-                }
-                currentStep = Math.Clamp(currentStep, 1, totalDisplaySteps);
-                if (currentStep >= totalDisplaySteps && currentStepStatus == 2)
-                {
-                    completedSteps = totalDisplaySteps;
-                }
-
-                int progress = totalDisplaySteps > 0 ? (int)Math.Round((completedSteps / (double)totalDisplaySteps) * 100) : 0;
+                // Cùng cách tính với Tổng quan và trang chi tiết hồ sơ
+                var progress = await ProjectStepStatusReader.GetProgressAsync(_context, _workflowOptions, p.Id);
 
                 result.Add(new MyProjectVm
                 {
@@ -101,11 +47,11 @@ namespace TechExchangeApp.Services
                     Name = p.ProjectName,
                     RoleId = p.Role,
                     Role = GetRoleName(p.Role),
-                    CurrentStep = currentStep,
+                    CurrentStep = progress.CurrentStep,
                     StatusId = p.StatusId,
                     Status = GetStatusName(p.StatusId),
-                    ProgressPercent = progress,
-                    TotalDisplaySteps = totalDisplaySteps,
+                    ProgressPercent = progress.Percent,
+                    TotalDisplaySteps = progress.VisibleSteps.Count,
                     CreatedDate = p.CreatedDate
                 });
             }

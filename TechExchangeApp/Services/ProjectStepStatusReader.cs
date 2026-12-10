@@ -102,6 +102,30 @@ namespace TechExchangeApp.Services
             return requires == true;
         }
 
+        public record Progress(List<int> VisibleSteps, Func<int, bool> IsCompleted, int CompletedCount, int CurrentStep, int Percent);
+
+        /// <summary>
+        /// Tiến độ hồ sơ như thanh tiến trình trong trang chi tiết (_ProjectStepsNav), dùng cho Tổng quan và danh sách hồ sơ:
+        /// bỏ ô NDA khi hồ sơ không cần NDA, bước 5 và 6 gộp một ô, đếm theo số ô đang hiển thị.
+        /// </summary>
+        public static async Task<Progress> GetProgressAsync(AppDbContext context, Configuration.WorkflowOptions options, int projectId)
+        {
+            const int merged = 5, legalReview = 6;
+            var statuses = await GetStatusesAsync(context, projectId);
+            var requiresNda = await GetRequiresNdaAsync(context, projectId);
+            bool Done(int n) => statuses[StepKeys[n - 1]] > 0;
+            bool IsCompleted(int n) => Done(n) && (n != merged || !options.IsStepVisible(legalReview) || Done(legalReview));
+
+            var visible = Enumerable.Range(1, StepKeys.Length)
+                .Where(n => options.IsStepVisible(n) && n != legalReview && !(n == 2 && !requiresNda))
+                .ToList();
+            var completed = visible.Count(IsCompleted);
+            var current = visible.FirstOrDefault(n => !IsCompleted(n));
+            if (current == 0) current = visible.LastOrDefault(1);
+            return new Progress(visible, IsCompleted, completed, current,
+                visible.Count > 0 ? (int)Math.Round(completed / (double)visible.Count * 100) : 0);
+        }
+
         /// <summary>Trạng thái theo số bước 1..14, cùng thứ tự với thanh tiến trình của hồ sơ.</summary>
         public static readonly string[] StepKeys =
         {
