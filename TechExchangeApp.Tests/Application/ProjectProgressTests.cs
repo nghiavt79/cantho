@@ -29,7 +29,7 @@ namespace TechExchangeApp.Tests.Application
             await db.SaveChangesAsync();
 
             var item = (await new ProjectService(db, Options.Create(new WorkflowOptions { VisibleStepCount = 7 })).GetMyProjectsAsync(9)).Single();
-            (item.ProgressPercent, item.CurrentStep).Should().Be((percent, current));
+            (item.ProgressPercent, item.CurrentStep, item.IsCompleted).Should().Be((percent, current, percent == 100));
         }
     }
 }

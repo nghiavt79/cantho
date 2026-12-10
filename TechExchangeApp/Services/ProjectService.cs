@@ -28,7 +28,6 @@ namespace TechExchangeApp.Services
                     pm.Project.ProjectCode,
                     pm.Project.ProjectName,
                     pm.Role,
-                    pm.Project.StatusId,
                     pm.Project.CreatedDate
                 })
                 .ToListAsync();
@@ -48,9 +47,8 @@ namespace TechExchangeApp.Services
                     RoleId = p.Role,
                     Role = GetRoleName(p.Role),
                     CurrentStep = progress.CurrentStep,
-                    StatusId = p.StatusId,
-                    Status = GetStatusName(p.StatusId),
                     ProgressPercent = progress.Percent,
+                    IsCompleted = progress.CompletedCount == progress.VisibleSteps.Count,
                     TotalDisplaySteps = progress.VisibleSteps.Count,
                     CreatedDate = p.CreatedDate
                 });
@@ -73,18 +71,6 @@ namespace TechExchangeApp.Services
                 1 => "Buyer",
                 2 => "Seller",
                 3 => "Consultant",
-                _ => "Unknown"
-            };
-        }
-
-        private string GetStatusName(int statusId)
-        {
-            return statusId switch
-            {
-                1 => "Draft",
-                2 => "Active",
-                3 => "Completed",
-                4 => "Cancelled",
                 _ => "Unknown"
             };
         }
