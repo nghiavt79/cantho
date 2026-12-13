@@ -228,11 +228,17 @@
                 });
             }
 
+            // Tiêu đề, nội dung có thể chứa chữ do người dùng nhập (vd tên sản phẩm) → luôn hiển thị dạng chữ thường, không chèn HTML
+            function esc(s) {
+                return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+            }
+
             function buildItem(n) {
                 const time = new Date(n.createdDate).toLocaleString(TP_LOCALE, { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit' });
-                return `<div class="tp-item ${n.isRead ? '' : 'unread'}" data-id="${n.id}" data-project="${n.projectId || ''}" data-url="${n.url || ''}" onclick="tpClickItem(this)">
-                    <div class="tp-item-title">${n.title || TP_MSG_TITLE}</div>
-                    <div class="tp-item-body text-muted small">${(n.content || '').substring(0, 80)}${(n.content||'').length > 80 ? '…' : ''}</div>
+                const content = n.content || '';
+                return `<div class="tp-item ${n.isRead ? '' : 'unread'}" data-id="${esc(n.id)}" data-project="${esc(n.projectId || '')}" data-url="${esc(n.url || '')}" onclick="tpClickItem(this)">
+                    <div class="tp-item-title">${esc(n.title || TP_MSG_TITLE)}</div>
+                    <div class="tp-item-body text-muted small">${esc(content.substring(0, 80))}${content.length > 80 ? '…' : ''}</div>
                     <div class="tp-item-time" style="font-size:11px;color:#aaa">${time}</div>
                 </div>`;
             }
@@ -264,9 +270,8 @@
                 .build();
 
             conn.on('ReceiveNotification', function (n) {
-                const cur = parseInt(badge?.textContent || '0') || 0;
-                setBadge(cur + 1);
                 prependItem({ ...n, isRead: false });
+                refreshCount();
             });
 
             conn.start().then(() => conn.invoke('JoinUserGroup', userId)).catch(e => console.warn('[SignalR]', e));
@@ -302,22 +307,46 @@
 
             setInterval(pollUnread, 30000); // poll every 30s
 
-            // Click item → mark read + redirect
+            // Số chưa đọc luôn lấy lại từ máy chủ, không tự cộng trừ trên trình duyệt (tránh lệch số)
+            function refreshCount() {
+                return fetch('/api/notifications/unread-count').then(r => r.json()).then(d => {
+                    lastKnownCount = d.count;
+                    setBadge(d.count);
+                }).catch(() => {});
+            }
+
+            function markUnreadClass(id, unread) {
+                document.querySelectorAll(`.tp-item[data-id="${CSS.escape(String(id))}"]`).forEach(x => x.classList.toggle('unread', unread));
+            }
+
+            // Click item → lưu đã đọc xong mới chuyển trang
             window.tpClickItem = function(el) {
                 const id = el.dataset.id, project = el.dataset.project, url = el.dataset.url;
-                el.classList.remove('unread');
+                const target = url || (project ? `/Project/Details/${project}` : '');
+                const go = () => { if (target) window.location.href = target; };
+
+                // Tin đã đọc (hoặc đang lưu do bấm 2 lần) → không gửi lại, không trừ số
+                if (!el.classList.contains('unread')) { go(); return; }
+
+                markUnreadClass(id, false);
                 const token = document.querySelector('meta[name="__RequestVerificationToken"]')?.content || '';
-                fetch(`/api/notifications/mark-read/${id}`, { method: 'POST', headers: { 'RequestVerificationToken': token } })
-                    .then(() => { const c = parseInt(badge?.textContent||'0')||0; setBadge(Math.max(0,c-1)); });
-                if (url) window.location.href = url;
-                else if (project) window.location.href = `/Project/Details/${project}`;
+                const save = fetch(`/api/notifications/mark-read/${id}`, { method: 'POST', keepalive: true, headers: { 'RequestVerificationToken': token } })
+                    .then(r => { if (!r.ok) markUnreadClass(id, true); })
+                    .catch(() => markUnreadClass(id, true))
+                    .then(refreshCount);
+                // Chờ lưu xong, nhưng không bắt người dùng đợi quá 2 giây nếu mạng treo
+                Promise.race([save, new Promise(r => setTimeout(r, 2000))]).then(go);
             };
 
-            // Mark all read
+            // Mark all read: chỉ xóa dấu chưa đọc khi máy chủ báo đã lưu
             window.tpMarkAllRead = function() {
                 const token = document.querySelector('meta[name="__RequestVerificationToken"]')?.content || '';
                 fetch('/api/notifications/mark-all-read', { method: 'POST', headers: { 'RequestVerificationToken': token } })
-                    .then(() => { setBadge(0); document.querySelectorAll('.tp-item.unread').forEach(el => el.classList.remove('unread')); });
+                    .then(r => {
+                        if (r.ok) document.querySelectorAll('.tp-item.unread').forEach(el => el.classList.remove('unread'));
+                    })
+                    .catch(() => {})
+                    .then(refreshCount);
             };
         })();
         </script>
