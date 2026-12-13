@@ -51,6 +51,17 @@
                     var cmsLang = TechExchangeApp.Helpers.CmsLangHelper.Current(Context);
                     var cmsReturn = Context.Request.Path + Context.Request.QueryString;
                 }
+                @* Chuông báo tin chờ admin duyệt/xử lý — số liệu từ CmsNotifications/Pending, tự cập nhật mỗi phút *@
+                <li class="nav-item dropdown" id="cmsBell" data-url="@Url.Action("Pending", "CmsNotifications", new { area = "Cms" })">
+                    <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Tin chờ duyệt, xử lý">
+                        <i class="bi bi-bell-fill"></i>
+                        <span id="cmsBellCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="font-size:.65rem;margin-top:8px;background:#dc3545;color:#fff;" hidden></span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:330px;max-height:70vh;overflow-y:auto;">
+                        <div class="dropdown-header fw-semibold">Tin chờ duyệt, xử lý</div>
+                        <div id="cmsBellList"><div class="px-3 py-2 text-muted small">Đang tải...</div></div>
+                    </div>
+                </li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Ngôn ngữ biên tập">
                         <i class="fas fa-language me-1"></i> @(cmsLang == 2 ? "EN" : "VI")
@@ -615,6 +626,52 @@
     })();
 </script>
 
+<script>
+    // Chuông báo tin chờ duyệt/xử lý (phản hồi 11/12/2026): tải khi mở trang và mỗi phút một lần.
+    (function () {
+        var bell = document.getElementById('cmsBell');
+        if (!bell) return;
+        var countEl = document.getElementById('cmsBellCount');
+        var listEl = document.getElementById('cmsBellList');
+
+        function render(data) {
+            var total = (data && data.total) || 0;
+            countEl.hidden = total === 0;
+            countEl.textContent = total > 99 ? '99+' : String(total);
+            listEl.innerHTML = '';
+            if (!total) {
+                listEl.innerHTML = '<div class="px-3 py-3 text-muted small">Không có tin nào chờ xử lý.</div>';
+                return;
+            }
+            data.items.forEach(function (it) {
+                var a = document.createElement('a');
+                a.className = 'dropdown-item d-flex align-items-center gap-2 py-2 border-top';
+                a.href = it.url || '#';
+                var icon = document.createElement('i');
+                icon.className = 'bi ' + it.icon + ' text-secondary';
+                var label = document.createElement('span');
+                label.className = 'flex-grow-1 text-wrap small';
+                label.textContent = it.label;
+                var badge = document.createElement('span');
+                badge.className = 'badge rounded-pill bg-danger';
+                badge.textContent = it.count;
+                a.append(icon, label, badge);
+                listEl.appendChild(a);
+            });
+        }
+
+        function load() {
+            fetch(bell.dataset.url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(render)
+                .catch(function () { /* lỗi mạng: giữ số đang hiển thị */ });
+        }
+
+        load();
+        setInterval(function () { if (!document.hidden) load(); }, 60000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+    })();
+</script>
 @RenderSection("Scripts", required: false)
 </body>
 </html>
