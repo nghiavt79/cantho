@@ -33,7 +33,7 @@
                         <option value="">@Html.Text("common.allFields")</option>
                         @foreach (var fieldOption in Model.SearchFields)
                         {
-                            <option value="@fieldOption.Value">@fieldOption.Label</option>
+                            <option value="@fieldOption.Value" data-url="@fieldOption.Url">@fieldOption.Label</option>
                         }
                     </select>
                     <button type="submit">
@@ -51,37 +51,17 @@
         </div>
     </section>
 
-    <section class="container home-v2-section home-v2-section--first">
+    <section class="container home-v2-section home-v2-section--first" id="homeFeatured">
         <div class="home-v2-section-head">
             <h2>@Html.Text("home.featured.title")</h2>
-            <a href="@(isEn ? "/en/products" : "/san-pham")">@Html.Text("common.viewAll") <i class="bi bi-arrow-right"></i></a>
+            <a href="@(isEn ? "/en/products" : "/san-pham")" id="homeFeaturedViewAll" data-default-href="@(isEn ? "/en/products" : "/san-pham")">@Html.Text("common.viewAll") <i class="bi bi-arrow-right"></i></a>
         </div>
         <div class="home-v2-carousel-wrap" data-carousel-per-page="4">
             <button type="button" class="home-v2-carousel-nav home-v2-carousel-nav--prev" data-carousel-prev aria-label="@Html.Text("common.prevPage")">
                 <i class="bi bi-chevron-left"></i>
             </button>
             <div class="home-v2-carousel" data-carousel>
-                @foreach (var item in Model.FeaturedTechnologies)
-                {
-                    <a class="home-v2-carousel-card" href="@item.Url">
-                        <div class="home-v2-carousel-card__image">
-                            @if (!string.IsNullOrEmpty(item.Badge))
-                            {
-                                <span class="home-v2-carousel-card__badge home-v2-carousel-card__badge--@item.BadgeType">@item.Badge</span>
-                            }
-                            <img src="@item.ImageUrl" alt="@item.Title" onerror="this.src='/images/254-170_noImage.jpg'">
-                        </div>
-                        <div class="home-v2-carousel-card__body">
-                            <strong>@item.Title</strong>
-                            <span class="home-v2-carousel-card__meta"><i class="bi bi-tools"></i> @item.Category</span>
-                            @if (!string.IsNullOrEmpty(item.Company))
-                            {
-                                <span class="home-v2-carousel-card__meta"><i class="bi bi-building"></i> @item.Company</span>
-                            }
-                            <span class="home-v2-carousel-card__btn">@Html.Text("common.viewDetails")</span>
-                        </div>
-                    </a>
-                }
+                <partial name="_FeaturedCards" model="Model.FeaturedTechnologies" />
             </div>
             <button type="button" class="home-v2-carousel-nav home-v2-carousel-nav--next" data-carousel-next aria-label="@Html.Text("common.nextPage")">
                 <i class="bi bi-chevron-right"></i>
@@ -276,12 +256,14 @@
                 var prev = wrap.querySelector('[data-carousel-prev]');
                 var next = wrap.querySelector('[data-carousel-next]');
                 var dotsWrap = wrap.parentElement.querySelector('[data-carousel-dots]');
-                var cards = track ? Array.from(track.children) : [];
-                if (!track || !cards.length) return;
+                if (!track) return;
+                // Đọc lại thẻ mỗi lần: khung nổi bật có thể được thay nội dung khi đổi lĩnh vực.
+                var cards = Array.from(track.querySelectorAll('.home-v2-carousel-card'));
 
                 var perPage = parseInt(wrap.dataset.carouselPerPage, 10) || 4;
 
                 function cardStep() {
+                    if (!cards.length) return 0;
                     var styles = window.getComputedStyle(track);
                     var gap = parseFloat(styles.columnGap || styles.gap || 0) || 0;
                     return cards[0].getBoundingClientRect().width + gap;
@@ -343,7 +325,56 @@
                     buildDots();
                 });
 
+                wrap.carouselRefresh = function () {
+                    cards = Array.from(track.querySelectorAll('.home-v2-carousel-card'));
+                    // 'instant' để hủy hiệu ứng trượt đang chạy (nếu vừa bấm mũi tên), luôn quay về đầu danh sách.
+                    track.scrollTo({ left: 0, behavior: 'instant' });
+                    buildDots();
+                };
+
                 buildDots();
+            });
+        })();
+
+        // Chọn lĩnh vực ở ô tìm kiếm → khung "Sản phẩm & Công nghệ nổi bật" tải lại theo lĩnh vực đó,
+        // không cần bấm "Tìm kiếm" (phản hồi sau đào tạo 11/12/2026).
+        (function () {
+            var select = document.querySelector('.home-v2-search-form select[name="field"]');
+            var section = document.getElementById('homeFeatured');
+            if (!select || !section) return;
+            var wrap = section.querySelector('.home-v2-carousel-wrap');
+            var track = section.querySelector('[data-carousel]');
+            var viewAll = document.getElementById('homeFeaturedViewAll');
+            var isEn = window.location.pathname.indexOf('/en/') === 0 || window.location.pathname === '/en';
+            var url = isEn ? '/en/home/featured-by-field' : '/home/featured-by-field';
+            var seq = 0;
+            var shownField = '0'; // lĩnh vực mà khung đang hiển thị (trang mở ra luôn là danh sách mặc định)
+
+            function loadFeatured() {
+                var field = select.value || '0';
+                var opt = select.options[select.selectedIndex];
+                if (viewAll) viewAll.href = (opt && opt.dataset.url) || viewAll.dataset.defaultHref;
+
+                var mySeq = ++seq;
+                track.style.opacity = '0.5';
+                fetch(url + '?field=' + encodeURIComponent(field), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                    .then(function (html) {
+                        if (mySeq !== seq) return; // người dùng đã chọn lĩnh vực khác trong lúc chờ
+                        track.innerHTML = html;
+                        shownField = field;
+                        if (wrap && wrap.carouselRefresh) wrap.carouselRefresh();
+                    })
+                    .catch(function () { /* giữ nguyên danh sách đang hiển thị */ })
+                    .finally(function () { if (mySeq === seq) track.style.opacity = ''; });
+            }
+
+            select.addEventListener('change', loadFeatured);
+
+            // Bấm "Quay lại" từ trang khác: trình duyệt giữ lựa chọn cũ trong ô lĩnh vực nhưng khung lại là
+            // danh sách mặc định → tải lại cho khớp với ô.
+            window.addEventListener('pageshow', function () {
+                if ((select.value || '0') !== shownField) loadFeatured();
             });
         })();
 

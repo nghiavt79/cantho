@@ -106,7 +106,9 @@ namespace TechExchangeApp.Controllers
                     {
                         Value = x.CatId.ToString(),
                         // EN: dùng TitleEn nếu có, thiếu thì fallback Title.
-                        Label = isEn && x.TitleEn != null && x.TitleEn != "" ? x.TitleEn : (x.Title ?? "")
+                        Label = isEn && x.TitleEn != null && x.TitleEn != "" ? x.TitleEn : (x.Title ?? ""),
+                        Url = (isEn ? _mainDomain + "en/products/category/" : _mainDomain + "san-pham/")
+                              + ProductController.MakeURLFriendly(x.QueryString) + "-" + x.CatId
                     })
                     .ToList()
             };
@@ -115,6 +117,42 @@ namespace TechExchangeApp.Controllers
             ViewBag.NewProducts = data.NewProducts;
 
             return View(model);
+        }
+
+        // Khung "Sản phẩm & Công nghệ nổi bật": chọn lĩnh vực ở ô tìm kiếm trang chủ thì tải lại khung theo lĩnh vực đó
+        // (phản hồi sau đào tạo 11/12/2026). field = 0 → danh sách mặc định như lúc mở trang.
+        [HttpGet("home/featured-by-field")]
+        [HttpGet("en/home/featured-by-field")]
+        public async Task<IActionResult> FeaturedByField(int field = 0)
+        {
+            var lang = LangHelper.CurrentLangId(HttpContext);
+            var isEn = LangHelper.IsEnglish(HttpContext);
+            var cacheKey = $"home:featured:{(isEn ? "en" : "vi")}:{_mainDomain}:{field}";
+            var cards = await _cache.GetOrCreateAsync(cacheKey, async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(_configuration.GetValue("HomeCache:AbsoluteSeconds", 180));
+                entry.AddExpirationToken(_homeCacheSignal.GetChangeToken());
+
+                if (field <= 0)
+                {
+                    var newProducts = await _productService.GetNewProductsAsync(10, excludeOcop: true, hotFirst: true, languageId: lang);
+                    return MapFeaturedTechnologies(newProducts, isEn);
+                }
+
+                // Cùng điều kiện với trang sản phẩm theo lĩnh vực (bảng SanPhamCNTBCategory, bỏ OCOP),
+                // cùng thứ tự với khung nổi bật mặc định (sản phẩm nổi bật trước, rồi mới cập nhật).
+                var items = await _context.SanPhamCNTBs
+                    .AsNoTracking()
+                    .Where(p => p.StatusId == 3 && p.LanguageId == lang && p.ProductType != 4
+                             && _context.SanPhamCNTBCategories.Any(c => c.SanPhamCNTBId == p.ID && c.CatId == field))
+                    .OrderByDescending(p => p.IsHot == true)
+                    .ThenByDescending(p => p.Modified ?? p.Created)
+                    .Take(10)
+                    .ToListAsync();
+                return MapTechCards(items, isEn);
+            }) ?? new List<HomeTechCardVm>();
+
+            return PartialView("_FeaturedCards", cards);
         }
 
         private HomeBrandingVm MapBranding()
@@ -371,7 +409,14 @@ namespace TechExchangeApp.Controllers
 
         private List<HomeTechCardVm> MapFeaturedTechnologies(IEnumerable<SanPhamCNTB> items, bool isEn)
         {
-            var result = items.Select(x =>
+            var result = MapTechCards(items, isEn);
+            return result.Any() ? result : BuildFallbackTechnologies(isEn);
+        }
+
+        // Không có bản mẫu dự phòng: lọc theo lĩnh vực mà trống thì khung hiện "chưa có sản phẩm".
+        private List<HomeTechCardVm> MapTechCards(IEnumerable<SanPhamCNTB> items, bool isEn)
+        {
+            return items.Select(x =>
             {
                 var (badge, badgeType) = ProductBadge(x, HttpContext);
                 return new HomeTechCardVm
@@ -388,8 +433,6 @@ namespace TechExchangeApp.Controllers
                     BadgeType = badgeType
                 };
             }).ToList();
-
-            return result.Any() ? result : BuildFallbackTechnologies(isEn);
         }
 
         private static List<HomeTechCardVm> BuildFallbackTechnologies(bool isEn)

@@ -31,6 +31,8 @@ namespace TechExchangeApp.ViewModel
     {
         public string Value { get; set; } = "";
         public string Label { get; set; } = "";
+        // Link trang sản phẩm theo lĩnh vực — nút "Xem tất cả" của khung nổi bật đổi theo lĩnh vực đang chọn.
+        public string Url { get; set; } = "";
     }
 
     public class HomeBrandingVm

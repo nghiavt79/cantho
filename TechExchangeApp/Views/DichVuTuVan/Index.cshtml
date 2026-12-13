@@ -13,6 +13,16 @@
             loadCungUng(0, 1);
             loadTuVan(0, 1);
 
+            // Bấm "Quay lại" từ trang khác: trình duyệt giữ lựa chọn cũ trong ô lĩnh vực (gán sau khi trang sẵn sàng)
+            // nhưng danh sách vừa tải là "Tất cả" → tải lại cho khớp với ô.
+            window.addEventListener('pageshow', function () {
+                var linhVuc = String($('#filterLinhVuc').val() || 0);
+                if (linhVuc !== '0' && linhVuc !== shownLinhVuc) {
+                    loadCungUng(linhVuc, 1);
+                    loadTuVan(linhVuc, 1);
+                }
+            });
+
             // Tab switching
             $('#dvtvTabs button[data-bs-toggle="tab"]').on('shown.bs.tab', function () {
                 var target = $(this).data('bs-target');
@@ -28,6 +38,11 @@
                 else loadTuVan(linhVuc, 1);
             });
 
+            // Chọn lĩnh vực là lọc luôn, không cần bấm "Tìm kiếm" (phản hồi sau đào tạo 11/12/2026)
+            $('#filterLinhVuc').on('change', function () {
+                $('#btnFilterSearch').click();
+            });
+
             // Clear filter
             $('#btnFilterClear').on('click', function () {
                 $('#filterKeyword').val('');
@@ -38,16 +53,22 @@
             });
         });
 
+        // Đổi lĩnh vực liên tục thì chỉ lấy kết quả của lần chọn cuối, lượt tải cũ về chậm không được ghi đè.
+        var seqCungUng = 0, seqTuVan = 0, shownLinhVuc = '0';
+
         function loadCungUng(industryId, page) {
             $('#tab-donvi').html('<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>');
             var iid = (industryId && industryId != '0') ? industryId : 0;
             // Trang /en/... phải gọi đúng route có prefix /en/, nếu không middleware sẽ trả về nội dung tiếng Việt.
             var isEn = window.location.pathname.indexOf('/en/') === 0 || window.location.pathname === '/en';
             var url = isEn ? '/en/services/units' : '/DichVuTuVan/DichVuCungUng';
-            $('#tab-donvi').load(
-                url + '?menuId=@Model.DichVuTuVan.MenuId&industryId=' + iid + '&page=' + page,
-                function () { bindCungUngEvents(); }
-            );
+            var mySeq = ++seqCungUng;
+            shownLinhVuc = String(iid);
+            $.get(url + '?menuId=@Model.DichVuTuVan.MenuId&industryId=' + iid + '&page=' + page, function (html) {
+                if (mySeq !== seqCungUng) return;
+                $('#tab-donvi').html(html);
+                bindCungUngEvents();
+            });
         }
 
         function loadTuVan(cateId, page) {
@@ -55,10 +76,13 @@
             var cid = (cateId && cateId != '0') ? cateId : '';
             var isEn = window.location.pathname.indexOf('/en/') === 0 || window.location.pathname === '/en';
             var url = isEn ? '/en/services/consultants' : '/DichVuTuVan/DichVuTuVan';
-            $('#tab-nhatuvan').load(
-                url + '?menuId=@Model.DichVuTuVan.MenuId&cateId=' + cid + '&page=' + page,
-                function () { bindTuVanEvents(); }
-            );
+            var mySeq = ++seqTuVan;
+            shownLinhVuc = String(cid || 0);
+            $.get(url + '?menuId=@Model.DichVuTuVan.MenuId&cateId=' + cid + '&page=' + page, function (html) {
+                if (mySeq !== seqTuVan) return;
+                $('#tab-nhatuvan').html(html);
+                bindTuVanEvents();
+            });
         }
 
         function bindCungUngEvents() {
