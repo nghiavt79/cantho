@@ -34,13 +34,23 @@ namespace TechExchangeApp.Tests.Application
         [InlineData(Subject, "0313111222", "0313 111 222", true)]
         [InlineData(Subject, null, "0313111222", true)]
         [InlineData(Subject, "0101234567", null, false)]              // token công ty khác
-        [InlineData(Subject, "0313111222", "0101234567", false)]      // tài khoản và hồ sơ nhà cung ứng lệch nhau
+        [InlineData(Subject, "0313111222", "0101234567", true)]       // lệch nhau nhưng chứng thư khớp Số định danh
+        [InlineData(Subject, "079090001234", "0313111222", true)]     // lệch nhau nhưng chứng thư khớp MST nhà cung ứng
+        [InlineData(Subject, "079090001234", "0101234567", false)]    // chứng thư không khớp mã nào
         [InlineData(Subject, "0313111222-001", null, false)]          // chi nhánh khác công ty mẹ
         [InlineData(Subject, null, null, false)]
         [InlineData("CN=0313111222, C=VN", "0313111222", null, false)] // chỉ ghi số ở tên
         [InlineData("UID=CCCD:079090001234, CN=Nguyen Van A", "079090001234", null, true)]
         public void Chung_thu_phai_dung_ma_so_cua_tai_khoan(string subject, string? account, string? supplier, bool ok)
             => (SignerCertificate.CheckOwner(subject, account, supplier) == null).Should().Be(ok);
+
+        [Theory]
+        [InlineData("0313111222", "0101234567", true)]    // lệch nhau → cảnh báo
+        [InlineData("0313111222", "0313 111 222", false)]
+        [InlineData("0313111222", null, false)]
+        [InlineData(null, "0313111222", false)]
+        public void Canh_bao_khi_so_dinh_danh_khac_MST(string? account, string? supplier, bool warn)
+            => (SignerCertificate.ProfileMismatchWarning(account, supplier) != null).Should().Be(warn);
 
         [Fact]
         public void Doc_duoc_MST_tu_chung_thu_that_va_chan_chung_thu_tu_tao_het_han()

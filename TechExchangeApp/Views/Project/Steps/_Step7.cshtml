@@ -1060,6 +1060,8 @@
                 btn.innerHTML = origHtml;
                 return;
             }
+            // Chỉ cảnh báo (vd Số định danh khác MST nhà cung ứng), vẫn ký tiếp
+            if (hashData.warning) s7_toast(hashData.warning, 'warning');
 
             // ─── Step 4: Gửi hash tới LocalSigner → ký bằng private key trên USB Token ───
             let signResp;

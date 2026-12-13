@@ -435,7 +435,8 @@ namespace TechExchangeApp.Controllers
                         hashBase64 = Convert.ToBase64String(prepared.Digest),
                         hashHex    = Convert.ToHexString(prepared.Digest).ToLowerInvariant(),
                         algorithm  = "SHA-256",
-                        pdfSource  = "prepared"
+                        pdfSource  = "prepared",
+                        warning    = await SignerWarningAsync(userId)
                     });
                 }
 
@@ -604,14 +605,28 @@ namespace TechExchangeApp.Controllers
         /// <summary>Chứng thư có đúng của tài khoản đang ký không; null = đúng, ngược lại là lý do.</summary>
         private async Task<string?> CheckSignerAsync(int userId, string certSubject)
         {
+            var (found, soDinhDanh, supplierTaxCode) = await LoadSignerIdsAsync(userId);
+            if (!found) return "Không tìm thấy tài khoản.";
+            return Services.SignerCertificate.CheckOwner(certSubject, soDinhDanh, supplierTaxCode);
+        }
+
+        /// <summary>Cảnh báo (không chặn ký) khi Số định danh khác MST nhà cung ứng — phản hồi 11/12/2026.</summary>
+        private async Task<string?> SignerWarningAsync(int userId)
+        {
+            var (found, soDinhDanh, supplierTaxCode) = await LoadSignerIdsAsync(userId);
+            return found ? Services.SignerCertificate.ProfileMismatchWarning(soDinhDanh, supplierTaxCode) : null;
+        }
+
+        private async Task<(bool Found, string? SoDinhDanh, string? SupplierTaxCode)> LoadSignerIdsAsync(int userId)
+        {
             var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
-            if (user == null) return "Không tìm thấy tài khoản.";
+            if (user == null) return (false, null, null);
             var supplierTaxCode = user.AccountTypeId == 2
                 ? await _context.NhaCungUngs.AsNoTracking()
                     .Where(n => n.UserId == userId && n.LanguageId == 1 && n.MaSoThue != null && n.MaSoThue != "")
                     .OrderBy(n => n.CungUngId).Select(n => n.MaSoThue).FirstOrDefaultAsync()
                 : null;
-            return Services.SignerCertificate.CheckOwner(certSubject, user.SoDinhDanh, supplierTaxCode);
+            return (true, user.SoDinhDanh, supplierTaxCode);
         }
 
         // ─── POST /Signing/USBTokenSign (receive signed hash from USB Token agent) ──
