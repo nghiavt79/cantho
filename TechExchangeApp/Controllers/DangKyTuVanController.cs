@@ -145,6 +145,7 @@ namespace TechExchangeApp.Controllers
 
                 await NhaTuVanDichVuHelper.ReplaceAsync(_context, NhaTuVanDichVuHelper.RootId(entity), vm.DichVuIds);
                 await _context.SaveChangesAsync();
+                await TechExchangeApp.Services.SearchIndexSync.SyncExpertAsync(_context, HttpContext, entity.TuVanId);
                 TempData["DangKySuccess"] = "Cập nhật hồ sơ thành công! Hồ sơ đang chờ Ban quản trị xét duyệt lại.";
             }
             else

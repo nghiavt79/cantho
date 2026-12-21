@@ -5,6 +5,7 @@ namespace TechExchangeApp.Interfaces
     public interface ICntbMasterService
     {
         Task<List<LookupDto>> GetXuatXuAsync();
+        void ClearXuatXuCache();
         Task<List<LookupDto>> GetMucDoAsync();
         Task<List<LookupDto>> GetLinhVucAsync();
         Task<List<LookupDto>> GetRootSitesAsync();

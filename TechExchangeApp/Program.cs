@@ -320,6 +320,7 @@ builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.EventRemind
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.WorkflowSlaReminderBackgroundService>();
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.AiChatRetentionBackgroundService>();
 builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.ProductWarningBackgroundService>();
+builder.Services.AddHostedService<TechExchangeApp.BackgroundServices.SearchIndexSyncBackgroundService>();
 
 // --- Tài liệu API (HSMT 2.3, 2.4) — chỉ các endpoint /api/*, xem tại /swagger (cần quyền CMS) ---
 builder.Services.AddEndpointsApiExplorer();

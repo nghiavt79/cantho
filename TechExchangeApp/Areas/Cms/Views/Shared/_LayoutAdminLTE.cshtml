@@ -125,6 +125,7 @@
                         bool isSupplierTiersAdmin = postsCtrl == "SupplierTiersAdmin";
                         bool isStorePackagesAdmin = postsCtrl == "StorePackagesAdmin";
                         bool isShowroomsAdmin = postsCtrl == "ShowroomsAdmin";
+                        bool isXuatXuAdmin = postsCtrl == "XuatXuAdmin";
                         bool isChatAdmin = postsCtrl == "ChatAdmin";
                         bool isProductWarningsAdmin = postsCtrl == "ProductWarningsAdmin";
                         bool isProductHistory = postsCtrl == "SanPhamCNTBHistory";
@@ -144,7 +145,7 @@
                         bool isHuongDanCms = postsCtrl == "HuongDanCms";
                         bool isContentGroup = isPosts || isMenuAdmin || isCategoryAdmin || isImageAdverAdmin || isUiTranslationAdmin || isFaqAdmin || isCommentsAdmin || isEventsAdmin || isFormsAdmin;
                         bool isTransactionGroup = isProjectsAdmin || isPhieuYeuCauCNTBAdmin || isContentsYeuCauAdmin || isFeedbackAdmin || isSupportRequestsAdmin || isChatAdmin || isFinanceAdmin || isBuyerHistoryAdmin || isOcopOrdersAdmin;
-                        bool isPartnerProductGroup = postsCtrl == "SanPhamCNTB" || isNhaCungUngAdmin || isNhaTuVanAdmin || isProductWarningsAdmin || isProductHistory || isSupplierTiersAdmin || isStorePackagesAdmin || isShowroomsAdmin;
+                        bool isPartnerProductGroup = postsCtrl == "SanPhamCNTB" || isNhaCungUngAdmin || isNhaTuVanAdmin || isProductWarningsAdmin || isProductHistory || isSupplierTiersAdmin || isStorePackagesAdmin || isShowroomsAdmin || isXuatXuAdmin;
                         bool isSystemGroup = isUsers || isLogAdmin || isSystemParameterAdmin || isSysFunctionAdmin || isRoleAdmin || isSysFuncPermissionAdmin;
                     }
                     <li class="nav-item">
@@ -311,6 +312,13 @@
                                    class="nav-link @(isShowroomsAdmin ? "active" : "")">
                                     <i class="nav-icon fas fa-store"></i>
                                     <p>Phòng trưng bày</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="Cms" asp-controller="XuatXuAdmin" asp-action="Index"
+                                   class="nav-link @(isXuatXuAdmin ? "active" : "")">
+                                    <i class="nav-icon fas fa-earth-asia"></i>
+                                    <p>Danh mục xuất xứ</p>
                                 </a>
                             </li>
                             <li class="nav-item">
@@ -534,7 +542,7 @@
                     <option value="1" selected>Tiếng Việt</option>
                     <option value="2">English</option>
                 </select>
-                <p class="text-muted small mt-2 mb-0">Thao tác dựng lại chỉ mục có thể mất vài giây.</p>
+                <p class="text-muted small mt-2 mb-0">Hệ thống đã tự cập nhật chỉ mục. Chỉ cần bấm nút này khi muốn dựng lại toàn bộ, có thể mất vài phút.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>

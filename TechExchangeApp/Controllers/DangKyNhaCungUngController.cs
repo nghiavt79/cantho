@@ -145,6 +145,7 @@ namespace TechExchangeApp.Controllers
                 entity.StatusId       = 2; // Reset về "Đang duyệt" để admin xét lại
 
                 await _context.SaveChangesAsync();
+                await TechExchangeApp.Services.SearchIndexSync.SyncSupplierAsync(_context, HttpContext, entity.CungUngId);
                 TempData["DangKySuccess"] = "Cập nhật hồ sơ thành công! Hồ sơ đang chờ Ban quản trị xét duyệt lại.";
             }
             else

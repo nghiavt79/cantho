@@ -368,6 +368,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             await NhaTuVanDichVuHelper.ReplaceAsync(_context, NhaTuVanDichVuHelper.RootId(entity), vm.DichVuIds);
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncExpertAsync(_context, HttpContext, entity.TuVanId);
             await WriteLog(1, $"Create NhaTuVan: {vm.FullName} (ID={entity.TuVanId})");
 
             TempData["Success"] = "Đã tạo nhà tư vấn thành công.";
@@ -452,6 +453,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncExpertAsync(_context, HttpContext, entity.TuVanId);
             await WriteLog(2, $"Update NhaTuVan: {vm.FullName} (ID={vm.TuVanId})");
 
             TempData["Success"] = "Đã cập nhật nhà tư vấn thành công.";
@@ -472,6 +474,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.NhaTuVans.Remove(entity);
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncExpertAsync(_context, HttpContext, id);
             await WriteLog(3, $"Delete NhaTuVan: {entity.FullName} (ID={id})");
 
             return Json(new { success = true, message = "Đã xóa nhà tư vấn #" + id });
@@ -589,6 +592,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                     .FirstOrDefaultAsync() ?? ""
                 : "(trống)";
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncExpertAsync(_context, HttpContext, id);
             await WriteLog(2, $"QuickConfig NhaTuVan #{id}: Status={statusTitle}, IsActivated={isActivated}");
 
             return Json(new { success = true, message = "Đã cập nhật cấu hình." });

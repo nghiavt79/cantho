@@ -74,5 +74,8 @@ namespace TechExchangeApp.Configuration
         public const string EContractTypeId        = "ECONTRACT_TYPE_ID";
         public const string EContractOrgId         = "ECONTRACT_ORG_ID";
         public const string EContractDownloadHosts = "ECONTRACT_DOWNLOAD_HOSTS"; // cách nhau dấu phẩy
+
+        // ── Chỉ mục tìm kiếm ──
+        public const string SearchIndexSyncMinutes = "SEARCH_INDEX_SYNC_MINUTES"; // phút, 0 = tắt phần định kỳ
     }
 }

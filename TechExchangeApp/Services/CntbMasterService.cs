@@ -11,6 +11,7 @@ namespace TechExchangeApp.Services
         private readonly AppDbContext _context;
         private readonly IMemoryCache _cache;
         private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
+        private static readonly TimeSpan XuatXuCacheDuration = TimeSpan.FromMinutes(1);
 
         public CntbMasterService(AppDbContext context, IMemoryCache cache)
         {
@@ -23,7 +24,9 @@ namespace TechExchangeApp.Services
                 _context.XuatXus.AsNoTracking()
                     .OrderBy(x => x.Title)
                     .Select(x => new LookupDto { Id = x.Id, Title = x.Title ?? "" })
-                    .ToListAsync());
+                    .ToListAsync(), XuatXuCacheDuration);
+
+        public void ClearXuatXuCache() => _cache.Remove("cntb_xuatxu");
 
         public Task<List<LookupDto>> GetMucDoAsync()
             => GetOrCreateAsync("cntb_mucdo", () =>
@@ -71,13 +74,13 @@ namespace TechExchangeApp.Services
 
         // ─── Cache helper ───
         private async Task<List<LookupDto>> GetOrCreateAsync(
-            string cacheKey, Func<Task<List<LookupDto>>> factory)
+            string cacheKey, Func<Task<List<LookupDto>>> factory, TimeSpan? duration = null)
         {
             if (_cache.TryGetValue(cacheKey, out List<LookupDto>? cached) && cached != null)
                 return cached;
 
             var data = await factory();
-            _cache.Set(cacheKey, data, CacheDuration);
+            _cache.Set(cacheKey, data, duration ?? CacheDuration);
             return data;
         }
     }

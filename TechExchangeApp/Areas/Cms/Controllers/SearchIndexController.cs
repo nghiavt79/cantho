@@ -22,6 +22,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reindex(int languageId = 1)
         {
+            await TechExchangeApp.Services.SearchIndexSync.Gate.WaitAsync(HttpContext.RequestAborted);
             try
             {
                 // Reindex có thể lâu → nới command timeout.
@@ -34,6 +35,10 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             catch (Exception ex)
             {
                 return Json(new { success = false, message = "Lỗi cập nhật chỉ mục: " + ex.Message });
+            }
+            finally
+            {
+                TechExchangeApp.Services.SearchIndexSync.Gate.Release();
             }
         }
     }

@@ -358,6 +358,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.NhaCungUngs.Add(entity);
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncSupplierAsync(_context, HttpContext, entity.CungUngId);
             await WriteLog(1, $"Create NhaCungUng: {vm.FullName} (ID={entity.CungUngId})");
 
             TempData["Success"] = "Đã tạo nhà cung ứng thành công.";
@@ -437,6 +438,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncSupplierAsync(_context, HttpContext, entity.CungUngId);
             await WriteLog(2, $"Update NhaCungUng: {vm.FullName} (ID={vm.CungUngId})");
 
             TempData["Success"] = "Đã cập nhật nhà cung ứng thành công.";
@@ -457,6 +459,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.NhaCungUngs.Remove(entity);
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncSupplierAsync(_context, HttpContext, id);
             await WriteLog(3, $"Delete NhaCungUng: {entity.FullName} (ID={id})");
 
             return Json(new { success = true, message = "Đã xóa nhà cung ứng #" + id });
@@ -578,6 +581,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                 : "(trống)";
 
             var reasonText = statusId == 4 ? $", Lý do: {lyDoTraVe!.Trim()}" : "";
+            await TechExchangeApp.Services.SearchIndexSync.SyncSupplierAsync(_context, HttpContext, id);
             await WriteLog(2, $"QuickConfig NhaCungUng #{id}: Status={statusTitle}, IsActivated={isActivated}{reasonText}");
 
             if (statusId == 4 && entity.UserId.HasValue)

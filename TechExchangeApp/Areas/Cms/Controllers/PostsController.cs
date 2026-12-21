@@ -306,6 +306,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.Contents.Add(entity);
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncPostAsync(_context, HttpContext, entity.Id);
             await SystemLog.WriteAsync(HttpContext, SystemLog.Add, $"Thêm tin: {entity.Title} (ID={entity.Id})", "Posts");
             TempData["Success"] = "Đã thêm tin bài thành công.";
             return RedirectToAction(nameof(Index), new { lang = entity.LanguageId });
@@ -354,6 +355,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncPostAsync(_context, HttpContext, entity.Id);
             await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Sửa tin: {entity.Title} (ID={entity.Id})", "Posts");
             TempData["Success"] = "Đã cập nhật tin bài thành công.";
             return RedirectToAction(nameof(Index), new { lang = entity.LanguageId });
@@ -407,6 +409,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
             _context.Contents.Remove(entity);
             await _context.SaveChangesAsync();
 
+            await TechExchangeApp.Services.SearchIndexSync.SyncPostAsync(_context, HttpContext, id);
             await SystemLog.WriteAsync(HttpContext, SystemLog.Delete, $"Xóa tin: {entity.Title} (ID={id})", "Posts");
             return Json(new { success = true, message = $"Đã xóa bài viết #{id}." });
         }
@@ -448,6 +451,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
 
             await _context.SaveChangesAsync();
             var statusTitle = await _context.Statuses.Where(s => s.StatusId == statusId).Select(s => s.Title).FirstOrDefaultAsync();
+            await TechExchangeApp.Services.SearchIndexSync.SyncPostAsync(_context, HttpContext, id);
             await SystemLog.WriteAsync(HttpContext, SystemLog.Update, $"Cấu hình nhanh tin: {entity.Title} (ID={id}), trạng thái: {statusTitle}", "Posts");
             return Json(new { success = true, message = "Đã cập nhật cấu hình." });
         }

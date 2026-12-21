@@ -103,6 +103,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                     };
                     _context.Contents.Add(en);
                     await _context.SaveChangesAsync(ct);
+                    await TechExchangeApp.Services.SearchIndexSync.SyncPostAsync(_context, HttpContext, en.Id);
                     created++;
                 }
                 catch { failed++; }
@@ -351,6 +352,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                     };
                     _context.NhaTuVans.Add(en);
                     await _context.SaveChangesAsync(ct);
+                    await TechExchangeApp.Services.SearchIndexSync.SyncExpertAsync(_context, HttpContext, en.TuVanId);
                     created++;
                 }
                 catch { failed++; }
@@ -412,6 +414,7 @@ namespace TechExchangeApp.Areas.Cms.Controllers
                     };
                     _context.NhaCungUngs.Add(en);
                     await _context.SaveChangesAsync(ct);
+                    await TechExchangeApp.Services.SearchIndexSync.SyncSupplierAsync(_context, HttpContext, en.CungUngId);
                     created++;
                 }
                 catch { failed++; }
