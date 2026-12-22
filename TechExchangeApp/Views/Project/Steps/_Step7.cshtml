@@ -64,8 +64,8 @@
         if (sellerAccountType == 0) sellerAccountType = 1;
     }
 
-    bool buyerUsesCA  = buyerAccountType == 2;   // Doanh nghiệp → ký CA
-    bool sellerUsesCA = sellerAccountType == 2;   // Doanh nghiệp → ký CA
+    bool buyerUsesCA  = buyerAccountType == 2;   // Doanh nghiệp → ký CA hoặc chọn OTP
+    bool sellerUsesCA = sellerAccountType == 2;   // Doanh nghiệp → ký CA hoặc chọn OTP
 
     var status    = ViewBag.SigningStatus as ContractSigningStatusDto ?? new ContractSigningStatusDto();
     var provider  = (string)(ViewBag.Provider ?? "VNPT");
@@ -111,7 +111,7 @@
                     </li>
                     <li class="nav-item">
                         <button class="nav-link" data-bs-toggle="pill" data-bs-target="#guideOTP" type="button">
-                            <i class="fas fa-shield-alt me-1"></i>OTP E-Sign (Cá nhân)
+                            <i class="fas fa-shield-alt me-1"></i>OTP E-Sign (Cá nhân, Doanh nghiệp)
                         </button>
                     </li>
                 </ul>
@@ -164,7 +164,7 @@
                             <i class="fas fa-shield-alt fa-3x text-warning"></i>
                             <div>
                                 <h6 class="fw-bold">Ký OTP E-Sign (Xác thực OTP)</h6>
-                                <p class="text-muted mb-0">Dành cho <strong>Cá nhân</strong> — xác nhận ký bằng mã OTP gửi qua Email hoặc SMS.</p>
+                                <p class="text-muted mb-0">Dành cho <strong>Cá nhân</strong> và <strong>Doanh nghiệp</strong> — xác nhận ký bằng mã OTP gửi qua Email hoặc SMS.</p>
                             </div>
                         </div>
                         <div class="alert alert-warning small">
@@ -173,6 +173,7 @@
                         </div>
                         <h6 class="fw-semibold mt-3"><i class="fas fa-list-ol me-1 text-warning"></i>Các bước thực hiện</h6>
                         <ol class="small">
+                            <li>Tài khoản doanh nghiệp: ở mục "Chọn cách ký", chọn <strong>Mã OTP qua Email/SMS</strong></li>
                             <li>Chọn kênh nhận OTP: <strong>Email</strong> hoặc <strong>SMS</strong></li>
                             <li>Nếu chọn SMS, nhập số điện thoại nhận mã</li>
                             <li>Bấm <strong>"Gửi OTP & Ký xác nhận"</strong></li>
@@ -200,7 +201,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td class="text-start fw-semibold">Đối tượng</td><td>Doanh nghiệp</td><td>Cá nhân</td></tr>
+                        <tr><td class="text-start fw-semibold">Đối tượng</td><td>Doanh nghiệp</td><td>Cá nhân, Doanh nghiệp</td></tr>
                         <tr><td class="text-start fw-semibold">Thiết bị</td><td>USB Token</td><td>Không cần</td></tr>
                         <tr><td class="text-start fw-semibold">Phần mềm</td><td>TechExchange LocalSigner</td><td>Không cần</td></tr>
                         <tr><td class="text-start fw-semibold">Xác thực</td><td>PIN trên Token</td><td>OTP qua Email/SMS</td></tr>
@@ -221,7 +222,7 @@
 
     <div class="card-body">
         <i class="step-desc">
-            Đại diện hợp pháp của các bên sẽ sử dụng chữ ký số đã được cơ quan có thẩm quyền chứng thực để chính thức ký kết hợp đồng chuyển giao công nghệ ngay trên nền tảng trực tuyến.
+            Đại diện hợp pháp của các bên sẽ ký điện tử để chính thức ký kết hợp đồng chuyển giao công nghệ ngay trên nền tảng trực tuyến.
         </i>
         @if (isLocked)
         {
@@ -410,11 +411,10 @@
                     <i class="fas fa-balance-scale fs-4"></i>
                     <div>
                         <strong>Thông báo pháp lý – Luật Giao dịch điện tử 2023</strong><br/>
-                        Hợp đồng điện tử có giá trị pháp lý tương đương văn bản giấy sau khi cả 2 bên ký số theo quy định.
                         <div class="form-check mt-2">
                             <input class="form-check-input" type="checkbox" id="legalAck" required />
                             <label class="form-check-label fw-semibold" for="legalAck">
-                                Tôi xác nhận đã đọc và đồng ý với điều khoản pháp lý trên
+                                Tôi xác nhận đã đọc và đồng ý với nội dung hợp đồng
                             </label>
                         </div>
                     </div>
@@ -427,7 +427,7 @@
                 <div class="alert alert-success d-flex align-items-center gap-3">
                     <i class="fas fa-check-circle fa-3x"></i>
                     <div>
-                        <strong class="d-block fs-5">Hợp đồng đã được ký số đầy đủ!</strong>
+                        <strong class="d-block fs-5">Hợp đồng đã được ký đầy đủ!</strong>
                         @buyerName (Buyer) ký lúc: @(status.BuyerSignedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—") &nbsp;|&nbsp;
                         @sellerName (Seller) ký lúc: @(status.SellerSignedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")
                     </div>
@@ -449,7 +449,7 @@
                         <div class="card h-100 border-0 shadow-sm @(status.BuyerSigned ? "border-success" : "")">
                             <div class="card-header bg-white border-bottom d-flex align-items-center gap-2">
                                 <i class="fas @(buyerUsesCA ? "fa-building" : "fa-user") text-primary"></i>
-                                <strong>@buyerName (Buyer) – @(buyerUsesCA ? "Ký số CA" : "Ký OTP")</strong>
+                                <strong>@buyerName (Buyer) – @(buyerUsesCA ? "Ký số CA hoặc OTP" : "Ký OTP")</strong>
                                 <span class="badge bg-light text-muted ms-auto" style="font-size:10px">
                                     @(buyerUsesCA ? "Doanh nghiệp" : "Cá nhân")
                                 </span>
@@ -468,7 +468,19 @@
                                 {
                                     @if (buyerUsesCA)
                                     {
-                                        <!-- ── Buyer: Doanh nghiệp → Ký USB Token ── -->
+                                        <!-- ── Buyer: Doanh nghiệp → chọn USB Token hoặc OTP ── -->
+                                        <div class="fw-semibold mb-2">Chọn cách ký</div>
+                                        <div class="d-flex flex-wrap gap-3 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="buyerSignMethod" id="buyerMethodUsb" value="usb" checked />
+                                                <label class="form-check-label" for="buyerMethodUsb"><i class="fas fa-key me-1"></i>USB Token</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="buyerSignMethod" id="buyerMethodOtp" value="otp" />
+                                                <label class="form-check-label" for="buyerMethodOtp"><i class="fas fa-shield-alt me-1"></i>Mã OTP qua Email/SMS</label>
+                                            </div>
+                                        </div>
+                                        <div id="buyerUsbPanel">
                                         <div class="alert alert-light small mb-3">
                                             <i class="fas fa-usb text-primary me-1"></i>
                                             <strong>Ký bằng USB Token</strong> — Cắm USB Token vào máy tính, chạy TechExchange LocalSigner, hệ thống sẽ đọc chứng thư số và ký trực tiếp.
@@ -489,10 +501,10 @@
                                             <div class="spinner-border text-primary mb-2" role="status"></div>
                                             <p class="text-muted">Đang ký…</p>
                                         </div>
+                                        </div>
                                     }
-                                    else
-                                    {
-                                        <!-- ── Buyer: Cá nhân → OTP ── -->
+                                    <!-- ── Buyer: OTP (cá nhân; doanh nghiệp khi chọn ký bằng OTP) ── -->
+                                    <div id="buyerOtpPanel" class="@(buyerUsesCA ? "d-none" : "")">
                                         <h6 class="card-title mb-3"><i class="fas fa-shield-alt me-1"></i>Ký xác nhận bằng OTP</h6>
                                         <div class="d-flex gap-3 mb-3">
                                             <div class="form-check">
@@ -529,7 +541,7 @@
                                                 <i class="fas fa-lock me-1"></i>Xác nhận & Ký
                                             </button>
                                         </div>
-                                    }
+                                    </div>
                                 }
                                 else
                                 {
@@ -549,7 +561,7 @@
                         <div class="card h-100 border-0 shadow-sm @(status.SellerSigned ? "border-success" : "")">
                             <div class="card-header bg-white border-bottom d-flex align-items-center gap-2">
                                 <i class="fas @(sellerUsesCA ? "fa-building" : "fa-user") text-warning"></i>
-                                <strong>@sellerName (Seller) – @(sellerUsesCA ? "Ký số CA" : "Ký OTP")</strong>
+                                <strong>@sellerName (Seller) – @(sellerUsesCA ? "Ký số CA hoặc OTP" : "Ký OTP")</strong>
                                 <span class="badge bg-light text-muted ms-auto" style="font-size:10px">
                                     @(sellerUsesCA ? "Doanh nghiệp" : "Cá nhân")
                                 </span>
@@ -568,7 +580,19 @@
                                 {
                                     @if (sellerUsesCA)
                                     {
-                                        <!-- ── Seller: Doanh nghiệp → Ký USB Token ── -->
+                                        <!-- ── Seller: Doanh nghiệp → chọn USB Token hoặc OTP ── -->
+                                        <div class="fw-semibold mb-2">Chọn cách ký</div>
+                                        <div class="d-flex flex-wrap gap-3 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="sellerSignMethod" id="sellerMethodUsb" value="usb" checked />
+                                                <label class="form-check-label" for="sellerMethodUsb"><i class="fas fa-key me-1"></i>USB Token</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="sellerSignMethod" id="sellerMethodOtp" value="otp" />
+                                                <label class="form-check-label" for="sellerMethodOtp"><i class="fas fa-shield-alt me-1"></i>Mã OTP qua Email/SMS</label>
+                                            </div>
+                                        </div>
+                                        <div id="sellerUsbPanel">
                                         <div class="alert alert-light small mb-3">
                                             <i class="fas fa-usb text-warning me-1"></i>
                                             <strong>Ký bằng USB Token</strong> — Cắm USB Token vào máy tính, chạy TechExchange LocalSigner, hệ thống sẽ đọc chứng thư số và ký trực tiếp.
@@ -589,10 +613,10 @@
                                             <div class="spinner-border text-warning mb-2" role="status"></div>
                                             <p class="text-muted">Đang ký…</p>
                                         </div>
+                                        </div>
                                     }
-                                    else
-                                    {
-                                        <!-- ── Seller: Cá nhân → OTP ── -->
+                                    <!-- ── Seller: OTP (cá nhân; doanh nghiệp khi chọn ký bằng OTP) ── -->
+                                    <div id="sellerOtpPanel" class="@(sellerUsesCA ? "d-none" : "")">
                                         <h6 class="card-title mb-3"><i class="fas fa-shield-alt me-1"></i>Ký xác nhận bằng OTP</h6>
                                         <div class="d-flex gap-3 mb-3">
                                             <div class="form-check">
@@ -629,7 +653,7 @@
                                                 <i class="fas fa-lock me-1"></i>Xác nhận & Ký
                                             </button>
                                         </div>
-                                    }
+                                    </div>
                                 }
                                 else
                                 {
@@ -683,7 +707,7 @@
     function checkLegalAck() {
         const el = document.getElementById('legalAck');
         if (!el || !el.checked) {
-            s7_toast('Vui lòng xác nhận điều khoản pháp lý trước.', 'warning');
+            s7_toast('Vui lòng xác nhận đã đọc và đồng ý với nội dung hợp đồng trước.', 'warning');
             return false;
         }
         return true;
@@ -699,8 +723,18 @@
         });
     });
 
+    // Doanh nghiệp: đổi giữa ký USB Token và ký OTP
+    ['buyer', 'seller'].forEach(role => {
+        document.querySelectorAll(`input[name="${role}SignMethod"]`).forEach(radio => {
+            radio.addEventListener('change', function() {
+                document.getElementById(`${role}UsbPanel`)?.classList.toggle('d-none', this.value !== 'usb');
+                document.getElementById(`${role}OtpPanel`)?.classList.toggle('d-none', this.value !== 'otp');
+            });
+        });
+    });
+
     // ═══════════════════════════════════════════════════════════════════════
-    // OTP FLOW (Cá nhân)
+    // OTP FLOW (Cá nhân, doanh nghiệp chọn ký bằng OTP)
     // ═══════════════════════════════════════════════════════════════════════
     async function s7_requestOtp(role) {
         if (!checkLegalAck()) return;

@@ -49,189 +49,45 @@ public class PdfSigningService
         var ownerName  = ParseCN(certSubject)  ?? certSubject;
         var issuerName = ParseCN(certIssuer)   ?? certIssuer;
         var signedDate = (signedAt ?? DateTime.Now).ToString("dd/MM/yyyy HH:mm");
-        // Bên A = Người bán (Seller, role=2) | Bên B = Người mua (Buyer, role=1)
-        var roleLabel  = role == 1 ? "Bên B (Người mua)" : "Bên A (Người bán)";
-
         var pdfBytes = await File.ReadAllBytesAsync(sourcePdfPath);
 
         using var srcMs = new MemoryStream(pdfBytes);
         using var dstMs = new MemoryStream();
 
+        // File đã có chữ ký số (USB Token): chỉ nối thêm, không ghi lại file, để chữ ký trước vẫn hợp lệ
+        bool hasDigitalSignature;
+        using (var probe = new PdfDocument(new PdfReader(new MemoryStream(pdfBytes))))
+            hasDigitalSignature = new iText.Signatures.SignatureUtil(probe).GetSignatureNames().Count > 0;
+
         using (var reader = new PdfReader(srcMs))
         {
             using var writer = new PdfWriter(dstMs, new WriterProperties());
             writer.SetCloseStream(false);
-            using var pdfDoc = new PdfDocument(reader, writer);
+            using var pdfDoc = hasDigitalSignature
+                ? new PdfDocument(reader, writer, new StampingProperties().UseAppendMode())
+                : new PdfDocument(reader, writer);
 
-            // ── Tìm tọa độ anchor text trên TỪNG trang (ưu tiên trang cuối) ──
-            // Bên A (Seller, role=2) → anchor "Đại diện Bên A" (cột TRÁI trong template)
-            // Bên B (Buyer,  role=1) → anchor "Đại diện Bên B" (cột PHẢI trong template)
-            var anchorTexts = role == 2
-                ? new[] { "Đại diện Bên A", "BEN A", "Bên A", "ĐẠI DIỆN BÊN A" }
-                : new[] { "Đại diện Bên B", "BEN B", "Bên B", "ĐẠI DIỆN BÊN B" };
-
-            Rectangle? anchorRect = null;
-            int targetPageNum = pdfDoc.GetNumberOfPages(); // mặc định trang cuối
-
-            // Tìm từ trang cuối ngược lên
-            for (int p = pdfDoc.GetNumberOfPages(); p >= 1; p--)
-            {
-                anchorRect = FindTextPosition(pdfDoc.GetPage(p), anchorTexts);
-                if (anchorRect != null) { targetPageNum = p; break; }
-            }
-
+            // ── Vị trí và khung chữ ký: dùng chung với chữ ký số USB Token ──
+            var (targetPageNum, panelRect) = FindSignatureRect(pdfDoc, role, ownerName);
             var targetPage = pdfDoc.GetPage(targetPageNum);
-            var pageSize   = targetPage.GetPageSize();
+            var panel = new iText.Kernel.Pdf.Xobject.PdfFormXObject(new Rectangle(0, 0, panelRect.GetWidth(), panelRect.GetHeight()));
+            DrawPanel(new PdfCanvas(panel, pdfDoc), panelRect.GetWidth(), panelRect.GetHeight(),
+                role, ownerName, issuerName, certSerial, signedDate, otp);
 
-            // ── Tính vị trí signature block ──
-            // Tìm thấy ô ký → khung gọn, nằm giữa dòng "(Ký, ghi rõ họ tên…)" và tên người đại diện
-            bool  compact = anchorRect != null;
-            float blockW = compact ? 180f : 220f;
-            float blockH = compact ? 58f  : 80f;
-            float hdrH   = compact ? 14f  : 18f;
-            float lineH  = compact ? 10f  : 12f;
-            float margin  = 18f;
-            float x, y;
-
-            if (anchorRect != null)
+            if (hasDigitalSignature)
             {
-                // Căn giữa theo dòng "ĐẠI DIỆN BÊN A/B", mép trên cách đáy dòng đó 25pt (chừa dòng "(Ký, ghi rõ…)")
-                x = anchorRect.GetX() + anchorRect.GetWidth() / 2f - blockW / 2f;
-                y = anchorRect.GetY() - 25f - blockH;
-
-                // Clamp để không tràn ra ngoài trang
-                x = Math.Max(pageSize.GetLeft() + margin, Math.Min(x, pageSize.GetRight() - blockW - margin));
-                y = Math.Max(pageSize.GetBottom() + margin, y);
+                // Đã có chữ ký số thì đặt khung thành chú thích (được phép thêm sau khi ký), không sửa nội dung trang
+                var stamp = new iText.Kernel.Pdf.Annot.PdfStampAnnotation(panelRect);
+                stamp.SetNormalAppearance(panel.GetPdfObject());
+                stamp.SetFlags(iText.Kernel.Pdf.Annot.PdfAnnotation.PRINT
+                    | iText.Kernel.Pdf.Annot.PdfAnnotation.READ_ONLY
+                    | iText.Kernel.Pdf.Annot.PdfAnnotation.LOCKED);
+                targetPage.AddAnnotation(stamp);
             }
             else
             {
-                // Fallback: Bên A (Seller, role=2) → trái | Bên B (Buyer, role=1) → phải
-                x = role == 2
-                    ? pageSize.GetLeft()  + margin           // Bên A: trái
-                    : pageSize.GetRight() - blockW - margin; // Bên B: phải
-                y = pageSize.GetBottom() + margin;
+                new PdfCanvas(targetPage).AddXObjectAt(panel, panelRect.GetX(), panelRect.GetY());
             }
-
-            _log.LogInformation("Signature pos role={Role}: x={X:F0} y={Y:F0} (anchor={Found})",
-                role, x, y, anchorRect != null ? "found" : "fallback");
-
-            // ── Font Unicode ──
-            PdfFont fontRegular, fontBold;
-            var ttrRegular = @"C:\Windows\Fonts\times.ttf";
-            var ttrBold    = @"C:\Windows\Fonts\timesbd.ttf";
-            var arialPath  = @"C:\Windows\Fonts\arial.ttf";
-            if (File.Exists(ttrRegular) && File.Exists(ttrBold))
-            {
-                fontRegular = PdfFontFactory.CreateFont(ttrRegular, PdfEncodings.IDENTITY_H, PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
-                fontBold    = PdfFontFactory.CreateFont(ttrBold,    PdfEncodings.IDENTITY_H, PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
-            }
-            else if (File.Exists(arialPath))
-            {
-                fontRegular = PdfFontFactory.CreateFont(arialPath, PdfEncodings.IDENTITY_H, PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
-                fontBold    = fontRegular;
-            }
-            else
-            {
-                fontRegular = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
-                fontBold    = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
-            }
-
-            // ── Vẽ signature panel ──
-            var canvas = new PdfCanvas(targetPage);
-
-            // Nền
-            canvas.SetFillColor(new DeviceRgb(0.96f, 0.98f, 1.0f));
-            canvas.Rectangle(x, y, blockW, blockH);
-            canvas.Fill();
-
-            // Border
-            canvas.SetStrokeColor(new DeviceRgb(0.2f, 0.4f, 0.8f));
-            canvas.SetLineWidth(1.5f);
-            canvas.Rectangle(x, y, blockW, blockH);
-            canvas.Stroke();
-
-            // Header strip (màu theo vai trò)
-            // Màu header: Bên A (Seller) → cam/nâu đỏ | Bên B (Buyer) → xanh dương
-            var headerColor = role == 2
-                ? new DeviceRgb(0.72f, 0.25f, 0.05f)  // đỏ cam — Bên A (Người bán)
-                : new DeviceRgb(0.1f, 0.45f, 0.75f);  // xanh dương — Bên B (Người mua)
-            canvas.SetFillColor(headerColor);
-            canvas.Rectangle(x, y + blockH - hdrH, blockW, hdrH);
-            canvas.Fill();
-
-            // Header text
-            canvas.BeginText()
-                  .SetFontAndSize(fontBold, compact ? 7.5f : 8.5f)
-                  .SetFillColor(ColorConstants.WHITE)
-                  .MoveText(x + 8f, y + blockH - hdrH + 4f)
-                  .ShowText($"\u2714 {(otp ? "Chữ ký điện tử (OTP)" : "Chữ ký số")} — {roleLabel}")
-                  .EndText();
-
-            float lineY = y + blockH - hdrH - 10f;
-
-            // Ký bởi
-            canvas.BeginText()
-                  .SetFontAndSize(fontBold, 7.5f)
-                  .SetFillColor(new DeviceRgb(0.1f, 0.1f, 0.1f))
-                  .MoveText(x + 8f, lineY)
-                  .ShowText("Ký bởi: ")
-                  .EndText();
-            canvas.BeginText()
-                  .SetFontAndSize(fontRegular, 7.5f)
-                  .SetFillColor(new DeviceRgb(0.1f, 0.1f, 0.1f))
-                  .MoveText(x + 42f, lineY)
-                  .ShowText(Truncate(ownerName, 28))
-                  .EndText();
-
-            lineY -= lineH;
-
-            // Cấp bởi
-            canvas.BeginText()
-                  .SetFontAndSize(fontBold, 7f)
-                  .SetFillColor(new DeviceRgb(0.3f, 0.3f, 0.3f))
-                  .MoveText(x + 8f, lineY)
-                  .ShowText(otp ? "Xác thực: " : "Cấp bởi: ")
-                  .EndText();
-            canvas.BeginText()
-                  .SetFontAndSize(fontRegular, 7f)
-                  .SetFillColor(new DeviceRgb(0.3f, 0.3f, 0.3f))
-                  .MoveText(x + 42f, lineY)
-                  .ShowText(Truncate(issuerName, 26))
-                  .EndText();
-
-            lineY -= lineH;
-
-            // Serial
-            canvas.BeginText()
-                  .SetFontAndSize(fontBold, 6.5f)
-                  .SetFillColor(new DeviceRgb(0.4f, 0.4f, 0.4f))
-                  .MoveText(x + 8f, lineY)
-                  .ShowText(otp ? "Mã ký: " : "Serial: ")
-                  .EndText();
-            canvas.BeginText()
-                  .SetFontAndSize(fontRegular, 6.5f)
-                  .SetFillColor(new DeviceRgb(0.4f, 0.4f, 0.4f))
-                  .MoveText(x + 36f, lineY)
-                  .ShowText(Truncate(certSerial, 34))
-                  .EndText();
-
-            lineY -= lineH;
-
-            // Ngày ký
-            canvas.BeginText()
-                  .SetFontAndSize(fontBold, 7f)
-                  .SetFillColor(headerColor)
-                  .MoveText(x + 8f, lineY)
-                  .ShowText("Ngày ký: ")
-                  .EndText();
-            canvas.BeginText()
-                  .SetFontAndSize(fontRegular, 7f)
-                  .SetFillColor(headerColor)
-                  .MoveText(x + 46f, lineY)
-                  .ShowText(signedDate)
-                  .EndText();
-
-            canvas.Release();
 
             // Metadata
             var info = pdfDoc.GetDocumentInfo();
@@ -310,13 +166,13 @@ public class PdfSigningService
             signer.SetFieldName(fieldName);
 
             var doc = signer.GetDocument();
-            var (pageNum, rect) = FindSignatureRect(doc, role);
+            var (pageNum, rect) = FindSignatureRect(doc, role, ParseCN(signerName) ?? signerName);
             var appearance = signer.GetSignatureAppearance()
                 .SetPageNumber(pageNum)
                 .SetPageRect(rect)
                 .SetReuseAppearance(false);
             DrawPanel(new PdfCanvas(appearance.GetLayer2(), doc), rect.GetWidth(), rect.GetHeight(),
-                role, ParseCN(signerName) ?? signerName, ParseCN(certIssuer) ?? certIssuer, certSerial, DateTime.Now);
+                role, ParseCN(signerName) ?? signerName, ParseCN(certIssuer) ?? certIssuer, certSerial, DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
 
             signer.SignExternalContainer(capture, SignatureReserve);
         }
@@ -376,60 +232,136 @@ public class PdfSigningService
         return outputPath;
     }
 
-    private (int page, Rectangle rect) FindSignatureRect(PdfDocument doc, int role)
+    private const float PanelW = 180f, PanelH = 58f, PanelMinH = 46f, PanelHeader = 14f, PanelLine = 10f, PanelTextX = 42f;
+    private const float PanelTextW = PanelW - PanelTextX - 6f;
+
+    /// <summary>
+    /// Chỗ đặt khung chữ ký. Khung cao thêm một dòng cho mỗi dòng tên phải xuống dòng,
+    /// nhưng dừng trước phần chữ in bên dưới (tên người đại diện) hoặc lề trang.
+    /// </summary>
+    private (int page, Rectangle rect) FindSignatureRect(PdfDocument doc, int role, string owner)
     {
+        const float margin = 18f;
+        var (regular, _) = LoadFonts();
+        float wanted = PanelH + PanelLine * (FitName(regular, owner).lines.Count - 1);
+
         var anchors = role == 2 ? new[] { "Đại diện Bên A" } : new[] { "Đại diện Bên B" };
-        const float blockW = 180f, blockH = 58f, margin = 18f;
         for (int p = doc.GetNumberOfPages(); p >= 1; p--)
         {
             var a = FindTextPosition(doc.GetPage(p), anchors);
             if (a == null) continue;
             var size = doc.GetPage(p).GetPageSize();
-            var x = a.GetX() + a.GetWidth() / 2f - blockW / 2f;
-            x = Math.Max(size.GetLeft() + margin, Math.Min(x, size.GetRight() - blockW - margin));
-            var y = Math.Max(size.GetBottom() + margin, a.GetY() - 25f - blockH);
-            return (p, new Rectangle(x, y, blockW, blockH));
+            var x = a.GetX() + a.GetWidth() / 2f - PanelW / 2f;
+            x = Math.Max(size.GetLeft() + margin, Math.Min(x, size.GetRight() - PanelW - margin));
+            // Mép trên cách dòng "ĐẠI DIỆN BÊN A/B" 25pt, chừa dòng "(Ký, ghi rõ…)"
+            var top   = a.GetY() - 25f;
+            var floor = Math.Max(size.GetBottom() + margin, FindTextTopBelow(doc.GetPage(p), x, x + PanelW, top - 20f) + 4f);
+            var h     = Math.Max(PanelMinH, Math.Min(wanted, top - floor));
+            return (p, new Rectangle(x, Math.Max(size.GetBottom() + margin, top - h), PanelW, h));
         }
         var last = doc.GetNumberOfPages();
         var ps   = doc.GetPage(last).GetPageSize();
-        var fx   = role == 2 ? ps.GetLeft() + margin : ps.GetRight() - blockW - margin;
-        return (last, new Rectangle(fx, ps.GetBottom() + margin, blockW, blockH));
+        var fx   = role == 2 ? ps.GetLeft() + margin : ps.GetRight() - PanelW - margin;
+        return (last, new Rectangle(fx, ps.GetBottom() + margin, PanelW, wanted));
+    }
+
+    /// <summary>Mép trên của dòng chữ cao nhất nằm dưới belowY trong khoảng [x1, x2]; không có thì trả 0.</summary>
+    private float FindTextTopBelow(PdfPage page, float x1, float x2, float belowY)
+    {
+        try
+        {
+            var strategy = new RegexBasedLocationExtractionStrategy(@"\S+");
+            new PdfCanvasProcessor(strategy).ProcessPageContent(page);
+            return strategy.GetResultantLocations()
+                .Select(l => l.GetRectangle())
+                .Where(r => r.GetRight() > x1 && r.GetLeft() < x2 && r.GetBottom() < belowY)
+                .Select(r => r.GetTop())
+                .DefaultIfEmpty(0f)
+                .Max();
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "FindTextTopBelow failed");
+            return 0f;
+        }
+    }
+
+    private static (PdfFont regular, PdfFont bold) LoadFonts()
+    {
+        PdfFont Load(string path) => PdfFontFactory.CreateFont(path, PdfEncodings.IDENTITY_H, PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
+        const string times = @"C:\Windows\Fonts\times.ttf", timesBold = @"C:\Windows\Fonts\timesbd.ttf", arial = @"C:\Windows\Fonts\arial.ttf";
+        if (File.Exists(times) && File.Exists(timesBold)) return (Load(times), Load(timesBold));
+        if (File.Exists(arial)) { var f = Load(arial); return (f, f); }
+        return (PdfFontFactory.CreateFont(StandardFonts.HELVETICA), PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD));
     }
 
     private static void DrawPanel(PdfCanvas c, float w, float h, int role,
-        string owner, string issuer, string serial, DateTime signedAt)
+        string owner, string issuer, string serial, string signedAt, bool otp = false)
     {
-        PdfFont regular, bold;
-        if (File.Exists(@"C:\Windows\Fonts\times.ttf") && File.Exists(@"C:\Windows\Fonts\timesbd.ttf"))
-        {
-            regular = PdfFontFactory.CreateFont(@"C:\Windows\Fonts\times.ttf", PdfEncodings.IDENTITY_H, PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
-            bold    = PdfFontFactory.CreateFont(@"C:\Windows\Fonts\timesbd.ttf", PdfEncodings.IDENTITY_H, PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED);
-        }
-        else
-        {
-            regular = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
-            bold    = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
-        }
-
-        const float hdrH = 14f, lineH = 10f;
-        var header = role == 2 ? new DeviceRgb(0.72f, 0.25f, 0.05f) : new DeviceRgb(0.1f, 0.45f, 0.75f);
+        var (regular, bold) = LoadFonts();
+        // Bên A = Người bán (Seller, role=2) | Bên B = Người mua (Buyer, role=1)
+        var header    = role == 2 ? new DeviceRgb(0.72f, 0.25f, 0.05f) : new DeviceRgb(0.1f, 0.45f, 0.75f);
         var roleLabel = role == 1 ? "Bên B (Người mua)" : "Bên A (Người bán)";
 
         c.SetFillColor(new DeviceRgb(0.96f, 0.98f, 1.0f)).Rectangle(0, 0, w, h).Fill();
         c.SetStrokeColor(new DeviceRgb(0.2f, 0.4f, 0.8f)).SetLineWidth(1.5f).Rectangle(0.75f, 0.75f, w - 1.5f, h - 1.5f).Stroke();
-        c.SetFillColor(header).Rectangle(0, h - hdrH, w, hdrH).Fill();
+        c.SetFillColor(header).Rectangle(0, h - PanelHeader, w, PanelHeader).Fill();
+
+        var (nameLines, nameSize)     = FitName(regular, owner);
+        var (issuerLines, issuerSize) = FitText(regular, issuer, 7f, PanelTextW, 1);
+        // Khung không cao thêm được (vướng chữ bên dưới) thì các dòng sít lại, chữ nhỏ theo
+        float step = (h - PanelHeader - 4f) / (nameLines.Count + 3);
 
         void Text(PdfFont f, float size, Color color, float x, float y, string s) =>
-            c.BeginText().SetFontAndSize(f, size).SetFillColor(color).MoveText(x, y).ShowText(s).EndText();
+            c.BeginText().SetFontAndSize(f, Math.Min(size, step)).SetFillColor(color).MoveText(x, y).ShowText(s).EndText();
 
-        Text(bold, 7.5f, ColorConstants.WHITE, 8f, h - hdrH + 4f, $"Chữ ký số — {roleLabel}");
-        var y = h - hdrH - 10f;
+        c.BeginText().SetFontAndSize(bold, 7.5f).SetFillColor(ColorConstants.WHITE).MoveText(8f, h - PanelHeader + 4f)
+            .ShowText($"{(otp ? "Chữ ký điện tử (OTP)" : "Chữ ký số")} — {roleLabel}").EndText();
+        var y = h - PanelHeader - step;
         var dark = new DeviceRgb(0.1f, 0.1f, 0.1f);
         var grey = new DeviceRgb(0.35f, 0.35f, 0.35f);
-        Text(bold, 7.5f, dark, 8f, y, "Ký bởi: ");    Text(regular, 7.5f, dark, 42f, y, Truncate(owner, 28));  y -= lineH;
-        Text(bold, 7f, grey, 8f, y, "Cấp bởi: ");     Text(regular, 7f, grey, 42f, y, Truncate(issuer, 26));   y -= lineH;
-        Text(bold, 6.5f, grey, 8f, y, "Serial: ");    Text(regular, 6.5f, grey, 36f, y, Truncate(serial, 34)); y -= lineH;
-        Text(bold, 7f, header, 8f, y, "Ngày ký: ");   Text(regular, 7f, header, 46f, y, signedAt.ToString("dd/MM/yyyy HH:mm"));
+        Text(bold, 7.5f, dark, 8f, y, "Ký bởi: ");
+        foreach (var line in nameLines) { Text(regular, nameSize, dark, PanelTextX, y, line); y -= step; }
+        Text(bold, 7f, grey, 8f, y, otp ? "Xác thực: " : "Cấp bởi: "); Text(regular, issuerSize, grey, PanelTextX, y, issuerLines[0]); y -= step;
+        Text(bold, 6.5f, grey, 8f, y, otp ? "Mã ký: " : "Serial: ");   Text(regular, 6.5f, grey, 36f, y, Truncate(serial, 34));       y -= step;
+        Text(bold, 7f, header, 8f, y, "Ngày ký: ");                    Text(regular, 7f, header, 46f, y, signedAt);
+        c.Release();
+    }
+
+    /// <summary>Tên người ký: giữ cỡ 7.5pt, dài thì xuống dòng (tối đa 4 dòng).</summary>
+    private static (List<string> lines, float size) FitName(PdfFont font, string name) => FitText(font, name, 7.5f, PanelTextW, 4);
+
+    /// <summary>
+    /// Chia chữ thành tối đa maxLines dòng theo bề rộng thật của phông; chưa vừa thì thu nhỏ dần đến 5pt,
+    /// vẫn không vừa mới cắt bớt dòng cuối bằng "…".
+    /// </summary>
+    private static (List<string> lines, float size) FitText(PdfFont font, string text, float size, float maxWidth, int maxLines)
+    {
+        const float minSize = 5f;
+        var words = (text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (; ; size -= 0.5f)
+        {
+            var lines = new List<string> { "" };
+            foreach (var word in words)
+            {
+                var next = lines[^1].Length == 0 ? word : lines[^1] + " " + word;
+                if (lines[^1].Length == 0 || font.GetWidth(next, size) <= maxWidth) lines[^1] = next;
+                else lines.Add(word);
+            }
+            if (lines.Count <= maxLines && lines.All(l => font.GetWidth(l, size) <= maxWidth)) return (lines, size);
+            if (size - 0.5f >= minSize) continue;
+
+            var last = string.Join(" ", lines.Skip(maxLines - 1));
+            lines = lines.Take(maxLines - 1).Append(last).ToList();
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (font.GetWidth(lines[i], size) <= maxWidth) continue;
+                var cut = lines[i];
+                while (cut.Length > 0 && font.GetWidth(cut + "…", size) > maxWidth) cut = cut[..^1];
+                lines[i] = cut.TrimEnd() + "…";
+            }
+            return (lines, size);
+        }
     }
 
     /// <summary>Chỉ tính SHA-256 phần tài liệu cần ký, chưa ký.</summary>

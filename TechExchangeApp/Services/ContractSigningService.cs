@@ -628,7 +628,7 @@ namespace TechExchangeApp.Services
                         signatureBytes:   [],
                         certificateBytes: [],
                         certSubject:      $"CN={names.GetValueOrDefault(s.UserId, "")}",
-                        certIssuer:       "CN=Mã OTP gửi qua email",
+                        certIssuer:       "CN=Mã OTP qua Email/SMS",
                         certSerial:       $"OTP-{s.Id}" + (string.IsNullOrEmpty(s.IPAddress) ? "" : $" · IP {s.IPAddress}"),
                         role:             s.Role,
                         projectId:        contract.ProjectId,
