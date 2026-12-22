@@ -684,10 +684,11 @@
 </div>
 
 <script>
-    const s7_contractId = @(contract?.Id ?? 0);
-    const s7_projectId = @Model.ProjectId;
-    const s7_buyerUsesCA = @(buyerUsesCA ? "true" : "false");
-    const s7_sellerUsesCA = @(sellerUsesCA ? "true" : "false");
+    // Dùng var: bước này có thể được nạp lại nhiều lần trong cùng trang, const/let khai báo lại sẽ làm script không chạy
+    var s7_contractId = @(contract?.Id ?? 0);
+    var s7_projectId = @Model.ProjectId;
+    var s7_buyerUsesCA = @(buyerUsesCA ? "true" : "false");
+    var s7_sellerUsesCA = @(sellerUsesCA ? "true" : "false");
 
     // Tự resize iframe hợp đồng theo chiều cao nội dung (giống Step 6)
     function s7_resizeIframe(iframe) {
@@ -701,8 +702,8 @@
         } catch(e) {}
     }
 
-    let s7_timers = {};
-    let s7_requestIds = {};
+    var s7_timers = {};
+    var s7_requestIds = {};
 
     function checkLegalAck() {
         const el = document.getElementById('legalAck');
@@ -868,7 +869,7 @@
     }
 
     // Poll for CA signing completion (every 5s, max 60 attempts = 5 min)
-    let s7_pollCount = 0;
+    var s7_pollCount = 0;
     function s7_pollCAStatus() {
         const interval = setInterval(async () => {
             s7_pollCount++;
@@ -912,10 +913,10 @@
     //
     // PIN KHÔNG BAO GIỜ được gửi lên server — chỉ gửi tới agent trên localhost.
     //
-    const LOCAL_SIGNER_BASE = 'http://localhost:15800';
+    var LOCAL_SIGNER_BASE = 'http://localhost:15800';
 
     // State object to hold cert data between steps
-    const _usbState = { buyer: {}, seller: {} };
+    var _usbState = { buyer: {}, seller: {} };
 
     async function s7_usbSign(role) {
         if (!checkLegalAck()) return;
