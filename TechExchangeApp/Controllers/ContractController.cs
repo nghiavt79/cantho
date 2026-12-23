@@ -78,6 +78,7 @@ namespace TechExchangeApp.Controllers
             ViewBag.Versions  = versions;
             ViewBag.Approvals = approvals;
             ViewBag.AuditLogs = auditLogs;
+            ViewBag.RequiredRoles = await _approvals.GetRequiredRolesAsync(projectId);
             ViewBag.AllApproved = active != null && await _approvals.AllPartiesApprovedAsync(active.Id);
 
             return View(active);

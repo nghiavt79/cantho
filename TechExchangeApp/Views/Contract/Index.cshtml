@@ -9,6 +9,7 @@
     var versions   = ViewBag.Versions  as List<ProjectContract>  ?? new();
     var auditLogs  = ViewBag.AuditLogs as List<ContractAuditLog> ?? new();
     bool allApproved = (bool)(ViewBag.AllApproved ?? false);
+    var requiredRoles = ViewBag.RequiredRoles as List<int> ?? new() { 1, 2 };
     bool isBuyer   = userRole == 1;
     bool isSeller  = userRole == 2;
     bool canEdit   = isBuyer || isSeller;
@@ -127,10 +128,10 @@
                 <!-- Approval Cards -->
                 <div class="card border-0 shadow-sm mb-3">
                     <div class="card-header bg-white border-bottom">
-                        <strong><i class="fas fa-users-check text-success me-2"></i>Phê duyệt (3 bên)</strong>
+                        <strong><i class="fas fa-users-check text-success me-2"></i>Phê duyệt (@requiredRoles.Count bên)</strong>
                     </div>
                     <div class="card-body">
-                        @foreach (int r in new[] { 1, 2, 3 })
+                        @foreach (int r in requiredRoles)
                         {
                             var ap = approvals.FirstOrDefault(a => a.Role == r);
                             var statusIcon  = ap?.StatusId == 1 ? "text-success" : ap?.StatusId == 2 ? "text-danger" : "text-muted";

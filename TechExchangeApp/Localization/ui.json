@@ -108,8 +108,8 @@
     "en": "Finalize contract - ready to sign"
   },
   "contract.message.mustCompleteStep6": {
-    "vi": "Vui lòng hoàn thành Bước 6 (tất cả 3 bên đã duyệt và chốt sẵn sàng ký).",
-    "en": "Please complete Step 6 (all 3 parties approved and finalized as ready to sign)."
+    "vi": "Vui lòng hoàn thành Bước 6 (tất cả các bên đã duyệt và chốt sẵn sàng ký).",
+    "en": "Please complete Step 6 (all parties approved and finalized as ready to sign)."
   },
   "contract.message.notReadyToSign": {
     "vi": "Hợp đồng chưa ở trạng thái sẵn sàng ký.",

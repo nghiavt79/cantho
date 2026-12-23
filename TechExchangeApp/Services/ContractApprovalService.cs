@@ -77,14 +77,26 @@ namespace TechExchangeApp.Services
                     .OrderBy(a => a.Role)
                     .ToListAsync();
 
+        public async Task<List<int>> GetRequiredRolesAsync(int projectId)
+        {
+            var roles = new List<int> { (int)ProjectRole.Buyer, (int)ProjectRole.Seller };
+            // Tư vấn viên đã gỡ khỏi hồ sơ (IsActive = false) thì không cần duyệt nữa
+            if (await _context.ProjectMembers.AnyAsync(m =>
+                    m.ProjectId == projectId && m.Role == (int)ProjectRole.Consultant && m.IsActive))
+                roles.Add((int)ProjectRole.Consultant);
+            return roles;
+        }
+
         public async Task<bool> AllPartiesApprovedAsync(int contractId)
         {
+            var contract = await _context.ProjectContracts.FindAsync(contractId);
+            if (contract == null) return false;
+
             var approvals = await _context.ContractApprovals
                 .Where(a => a.ContractId == contractId)
                 .ToListAsync();
 
-            // Require Buyer(1) + Seller(2) + Consultant(3) all approved
-            var required = new[] { 1, 2, 3 };
+            var required = await GetRequiredRolesAsync(contract.ProjectId);
             return required.All(r =>
                 approvals.Any(a => a.Role == r && a.StatusId == (int)ContractApprovalStatus.Approved));
         }

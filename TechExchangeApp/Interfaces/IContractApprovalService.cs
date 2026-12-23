@@ -12,7 +12,10 @@ namespace TechExchangeApp.Interfaces
         /// <summary>Get all approval records for a contract version.</summary>
         Task<List<ContractApproval>> GetApprovalSummaryAsync(int contractId);
 
-        /// <summary>Returns true only when Buyer(1) + Seller(2) + Consultant(3) all Approved.</summary>
+        /// <summary>Các bên phải duyệt hợp đồng: Buyer(1) + Seller(2); thêm Consultant(3) khi hồ sơ có tư vấn viên.</summary>
+        Task<List<int>> GetRequiredRolesAsync(int projectId);
+
+        /// <summary>Returns true only when every required role (see GetRequiredRolesAsync) has Approved.</summary>
         Task<bool> AllPartiesApprovedAsync(int contractId);
     }
 }

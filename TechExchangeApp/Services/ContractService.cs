@@ -161,7 +161,12 @@ namespace TechExchangeApp.Services
 
             bool allApproved = await _approval.AllPartiesApprovedAsync(contractId);
             if (!allApproved)
-                return (false, "Chưa đủ 3 bên phê duyệt (Buyer + Seller + Tư vấn).");
+            {
+                var hasConsultant = (await _approval.GetRequiredRolesAsync(contract.ProjectId)).Contains((int)ProjectRole.Consultant);
+                return (false, hasConsultant
+                    ? "Chưa đủ 3 bên phê duyệt (Buyer + Seller + Tư vấn)."
+                    : "Chưa đủ 2 bên phê duyệt (Buyer + Seller).");
+            }
 
             contract.HtmlContent = RemoveDraftMark(contract.HtmlContent); // hợp đồng đã chốt, không còn là bản nháp
 

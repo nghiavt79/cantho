@@ -35,6 +35,7 @@
         ? await ApprovalSvc.GetApprovalSummaryAsync(activeContract.Id)
         : new List<ContractApproval>();
     bool allApproved   = activeContract != null && await ApprovalSvc.AllPartiesApprovedAsync(activeContract.Id);
+    var requiredRoles  = await ApprovalSvc.GetRequiredRolesAsync(projectId); // không có tư vấn viên thì chỉ cần 2 bên
     var auditLogs      = await DbCtx.ContractAuditLogs
         .Where(l => l.EntityName == "ProjectContract" || l.EntityName == "ContractApproval")
         .OrderByDescending(l => l.CreatedDate).Take(20).ToListAsync();
@@ -67,7 +68,7 @@
     if (proj != null)
     {
         var consultantMember = await DbCtx.ProjectMembers
-            .Where(m => m.ProjectId == projectId && m.Role == 3)
+            .Where(m => m.ProjectId == projectId && m.Role == 3 && m.IsActive)
             .Select(m => m.UserId)
             .FirstOrDefaultAsync();
         if (consultantMember > 0)
@@ -267,10 +268,10 @@
                     <!-- Approval Cards -->
                     <div class="card border-0 shadow-sm mb-3">
                         <div class="card-header bg-white border-bottom">
-                            <strong><i class="fas fa-users-check text-success me-2"></i>Phê duyệt (3 bên)</strong>
+                            <strong><i class="fas fa-users-check text-success me-2"></i>Phê duyệt (@requiredRoles.Count bên)</strong>
                         </div>
                         <div class="card-body">
-                            @foreach (int r in new[] { 1, 2, 3 })
+                            @foreach (int r in requiredRoles)
                             {
                                 var ap   = approvals.FirstOrDefault(a => a.Role == r);
                                 var icon = ap?.StatusId == 1 ? "text-success" : ap?.StatusId == 2 ? "text-danger" : "text-muted";
