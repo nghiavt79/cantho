@@ -68,7 +68,7 @@
     if (proj != null)
     {
         var consultantMember = await DbCtx.ProjectMembers
-            .Where(m => m.ProjectId == projectId && m.Role == 3 && m.IsActive)
+            .Where(m => m.ProjectId == projectId && m.Role == 3 && m.IsActive && DbCtx.Users.Any(u => u.Id == m.UserId))
             .Select(m => m.UserId)
             .FirstOrDefaultAsync();
         if (consultantMember > 0)

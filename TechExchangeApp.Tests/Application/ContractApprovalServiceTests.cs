@@ -34,8 +34,10 @@ namespace TechExchangeApp.Tests.Application
 
         public void Dispose() => _db.Dispose();
 
-        private void AddConsultant(bool active)
+        private void AddConsultant(bool active, bool accountExists = true)
         {
+            if (accountExists)
+                _db.Users.Add(new ApplicationUser { Id = 3, UserName = "tuvan", FullName = "Tư vấn", Email = "tv@example.com", Domain = "x" });
             _db.ProjectMembers.Add(new ProjectMember { ProjectId = 10, UserId = 3, Role = 3, IsActive = active });
             _db.SaveChanges();
         }
@@ -62,6 +64,14 @@ namespace TechExchangeApp.Tests.Application
             await Approve(1, 2);
             (await _svc.AllPartiesApprovedAsync(5)).Should().BeFalse();
             await Approve(3);
+            (await _svc.AllPartiesApprovedAsync(5)).Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task ConsultantWithDeletedAccount_IsNotRequired()
+        {
+            AddConsultant(active: true, accountExists: false);
+            await Approve(1, 2);
             (await _svc.AllPartiesApprovedAsync(5)).Should().BeTrue();
         }
 

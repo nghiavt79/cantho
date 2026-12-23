@@ -80,9 +80,10 @@ namespace TechExchangeApp.Services
         public async Task<List<int>> GetRequiredRolesAsync(int projectId)
         {
             var roles = new List<int> { (int)ProjectRole.Buyer, (int)ProjectRole.Seller };
-            // Tư vấn viên đã gỡ khỏi hồ sơ (IsActive = false) thì không cần duyệt nữa
+            // Tư vấn viên đã gỡ khỏi hồ sơ (IsActive = false) hoặc tài khoản đã bị xóa thì không cần duyệt nữa
             if (await _context.ProjectMembers.AnyAsync(m =>
-                    m.ProjectId == projectId && m.Role == (int)ProjectRole.Consultant && m.IsActive))
+                    m.ProjectId == projectId && m.Role == (int)ProjectRole.Consultant && m.IsActive
+                    && _context.Users.Any(u => u.Id == m.UserId)))
                 roles.Add((int)ProjectRole.Consultant);
             return roles;
         }
